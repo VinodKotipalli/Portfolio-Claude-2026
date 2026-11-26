@@ -840,8 +840,8 @@ function setupScroll() {
       },
     });
     cards.forEach((c) => {
-      gsap.from(c.querySelectorAll('.proj-info > *, .proj-viz > *'), {
-        opacity: 0, y: 30, stagger: 0.05, duration: 0.8, ease: 'power3.out',
+      gsap.fromTo(c.querySelectorAll('.proj-info > *, .proj-viz > *'), { opacity: 0, y: 30 }, {
+        opacity: 1, y: 0, stagger: 0.05, duration: 0.8, ease: 'power3.out',
         scrollTrigger: { trigger: c, containerAnimation: tw, start: 'left 85%', toggleActions: 'play none none reverse' },
       });
     });
@@ -853,7 +853,7 @@ function setupScroll() {
 
   // 3) Word-split headings
   $$('[data-split]').forEach((h) => {
-    gsap.from(h.querySelectorAll('.word > span'), { yPercent: 110, rotate: 4, duration: 1.1, ease: 'expo.out', stagger: 0.04, scrollTrigger: { trigger: h, start: 'top 85%' } });
+    gsap.fromTo(h.querySelectorAll('.word > span'), { yPercent: 110, rotate: 4 }, { yPercent: 0, rotate: 0, duration: 1.1, ease: 'expo.out', stagger: 0.04, scrollTrigger: { trigger: h, start: 'top 85%' } });
   });
 
   // 4) Generic reveals
@@ -871,7 +871,7 @@ function setupScroll() {
 
   // 6) Timeline fill
   gsap.to('.tl-line span', { scaleY: 1, ease: 'none', scrollTrigger: { trigger: '.timeline', start: 'top 70%', end: 'bottom 60%', scrub: true } });
-  gsap.from('.job-list li', { opacity: 0, x: -20, stagger: 0.06, duration: 0.7, ease: 'power2.out', clearProps: 'transform', scrollTrigger: { trigger: '.job-list', start: 'top 80%' } });
+  gsap.fromTo('.job-list li', { opacity: 0, x: -20 }, { opacity: 1, x: 0, stagger: 0.06, duration: 0.7, ease: 'power2.out', clearProps: 'transform', scrollTrigger: { trigger: '.job-list', start: 'top 80%' } });
 
   // 7) Hero parallax out
   gsap.to('.hero-wrap', { yPercent: -18, opacity: 0.2, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
