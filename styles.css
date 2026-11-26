@@ -127,6 +127,26 @@ main, .footer { position: relative; z-index: 2; }
 #node-tip.show { opacity: 1; transform: translateY(0); }
 #node-tip strong { display: block; font: 600 12px var(--f-mono); color: var(--cyan); letter-spacing: .05em; }
 #node-tip span { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+#node-tip em { display: block; margin-top: 6px; font: 500 10px var(--f-mono); font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+#node-tip.pinned { padding: 16px 18px; max-width: 260px; border-color: rgba(34, 211, 238, .45); box-shadow: 0 0 40px -10px rgba(34, 211, 238, .5); transition: opacity .4s .5s; }
+#node-tip.pinned strong { font-size: 15px; }
+#node-tip.pinned em::before { content: "click anywhere / esc to zoom out"; }
+#node-tip.pinned em { font-size: 0; }
+#node-tip.pinned em::before { font-size: 10px; }
+.node-focus .hero-wrap { opacity: .18 !important; filter: blur(2px); transition: opacity .6s, filter .6s; }
+.hero-wrap { transition: filter .6s; }
+
+/* contact portal — rings that zoom past the viewer */
+.portal { position: absolute; left: 50%; top: 50vh; width: 0; height: 0; pointer-events: none; z-index: 0; }
+.portal i {
+  position: absolute; left: -40vmin; top: -40vmin; width: 80vmin; height: 80vmin; border-radius: 50%; opacity: 0;
+  border: 1.5px solid rgba(34, 211, 238, .55);
+  box-shadow: 0 0 60px rgba(34, 211, 238, .35), inset 0 0 60px rgba(167, 139, 250, .3);
+}
+.portal i:nth-child(2) { border-color: rgba(167, 139, 250, .55); }
+.portal i:nth-child(3) { border-color: rgba(129, 140, 248, .5); border-style: dashed; }
+.portal i:nth-child(4) { border-color: rgba(255, 159, 28, .45); }
+.contact { overflow: hidden; }
 
 /* ---------- Progress, nav ---------- */
 .progress { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 70; }

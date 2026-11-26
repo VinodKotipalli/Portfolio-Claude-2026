@@ -7,6 +7,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
@@ -223,9 +224,9 @@ const pMat = new THREE.ShaderMaterial({
       pos += normalize(d + 0.0001) * smoothstep(1.5, 0.0, dist) * 0.75 * uMouseK;
       vec4 mv = modelViewMatrix * vec4(pos, 1.0);
       gl_Position = projectionMatrix * mv;
-      gl_PointSize = uSize * (0.35 + aRand * 0.95) * (1.0 + uHover * 0.35) * uPR / -mv.z;
+      gl_PointSize = min(uSize * (0.35 + aRand * 0.95) * (1.0 + uHover * 0.35) * uPR / -mv.z, 30.0 * uPR);
       vRand = aRand;
-      vAlpha = smoothstep(22.0, 5.0, -mv.z) * (0.55 + 0.45 * smoothstep(1.5, 0.0, dist) * uMouseK + 0.45);
+      vAlpha = smoothstep(22.0, 5.0, -mv.z) * smoothstep(0.6, 3.2, -mv.z) * (0.55 + 0.45 * smoothstep(1.5, 0.0, dist) * uMouseK + 0.45);
     }`,
   fragmentShader: /* glsl */`
     uniform vec3 uColA, uColB, uColC; uniform float uOpacity;
@@ -342,6 +343,34 @@ orbit.add(new THREE.Points(pkGeo, pkMat));
 const nodeWorld = nodes.map(() => new THREE.Vector3());
 
 /* ---------- Post-processing ---------- */
+// Radial zoom blur + chromatic split, radiating from the particle core.
+const ZoomBlurShader = {
+  uniforms: { tDiffuse: { value: null }, uStrength: { value: 0 }, uCenter: { value: new THREE.Vector2(0.5, 0.5) } },
+  vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: /* glsl */`
+    uniform sampler2D tDiffuse; uniform float uStrength; uniform vec2 uCenter; varying vec2 vUv;
+    void main(){
+      if (uStrength < 0.002) { gl_FragColor = texture2D(tDiffuse, vUv); return; }
+      vec2 dir = vUv - uCenter;
+      vec4 acc = vec4(0.0); float tot = 0.0;
+      for (int i = 0; i < 16; i++) {
+        float t = float(i) / 15.0;
+        float w = 1.0 - t * 0.75;
+        acc += texture2D(tDiffuse, vUv - dir * t * uStrength) * w;
+        tot += w;
+      }
+      vec4 col = acc / tot;
+      float ca = uStrength * 0.06;
+      col.r = mix(col.r, texture2D(tDiffuse, vUv - dir * ca).r, 0.6);
+      col.b = mix(col.b, texture2D(tDiffuse, vUv + dir * ca).b, 0.6);
+      gl_FragColor = col;
+    }`,
+};
+// zoom state animated by GSAP (section pulses) and scroll (hero dive)
+const zoom = { z: 0, fov: 0, blur: 0 };
+const heroDive = { p: 0 };
+const focus = { k: 0, node: null };
+let zoomPass = null, sceneReady = false;
 let composer = null, bloom = null;
 function setupRenderer() {
   if (!renderer) return;
@@ -361,6 +390,9 @@ if (renderer) {
   composer.addPass(new RenderPass(scene, camera));
   bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), mobile() ? 0.7 : 0.95, 0.55, 0.12);
   composer.addPass(bloom);
+  zoomPass = new ShaderPass(ZoomBlurShader);
+  zoomPass.enabled = !REDUCED;
+  composer.addPass(zoomPass);
   composer.addPass(new OutputPass());
   setupRenderer();
 }
@@ -403,14 +435,38 @@ if (!TOUCH) document.addEventListener('pointerover', (e) => { uiHover = e.target
 addEventListener('pointermove', (e) => {
   pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   pointerActive = true;
-  if (tip) { tip.style.transform = `translate(${e.clientX + 18}px, ${e.clientY + 18}px)`; }
+  if (tip && !focus.node) { tip.style.transform = `translate(${e.clientX + 18}px, ${e.clientY + 18}px)`; }
 }, { passive: true });
 document.addEventListener('pointerleave', () => { pointerActive = false; });
 
+/* ---------- Click a service node → camera zooms into it ---------- */
+const cursorEl = $('.cursor'), cursorLabel = $('.cursor-label');
+function zoomToNode(n) {
+  focus.node = n; focus.leaving = false;
+  tip.querySelector('strong').textContent = n.userData.name;
+  tip.querySelector('span').textContent = n.userData.desc;
+  tip.classList.add('show', 'pinned');
+  document.body.classList.add('node-focus');
+  if (gsap) { gsap.killTweensOf(focus); gsap.to(focus, { k: 1, duration: 1.6, ease: 'expo.inOut' }); } else focus.k = 1;
+}
+function zoomOut() {
+  if (!focus.node || focus.leaving) return;
+  focus.leaving = true;
+  tip.classList.remove('show', 'pinned');
+  document.body.classList.remove('node-focus');
+  const done = () => { focus.node = null; focus.leaving = false; };
+  if (gsap) { gsap.killTweensOf(focus); gsap.to(focus, { k: 0, duration: 1.3, ease: 'expo.inOut', onComplete: done }); } else { focus.k = 0; done(); }
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('a, button, input, textarea, label, form, .tagsphere')) return;
+  if (hovered && state.heroFade > 0.5 && hovered !== focus.node) zoomToNode(hovered);
+  else if (focus.node) zoomOut();
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape') zoomOut(); });
 /* ---------- Render loop ---------- */
 const clock = new THREE.Clock();
 let scrollVel = 0, lastScroll = scrollY;
-const tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3();
+const tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3(), tmpF = new THREE.Vector3(), tmpC = new THREE.Vector3();
 function render() {
   requestAnimationFrame(render);
   if (!renderer || document.hidden || !innerWidth || !innerHeight) return;
@@ -429,10 +485,25 @@ function render() {
   world.position.set(state.x, state.y, 0);
   world.scale.setScalar(state.s);
 
+  // ---- camera rig: parallax + hero dive + section dolly pulses + node focus
   pointerSmooth.lerp(pointer, 0.06);
-  camera.position.x = pointerSmooth.x * 0.7;
-  camera.position.y = pointerSmooth.y * 0.45;
-  camera.lookAt(0, 0, 0);
+  if (focus.node && scrollY > innerHeight * 0.25) zoomOut();
+  const baseZ = innerWidth < 700 ? 13 : 10;
+  const dp = heroDive.p;
+  const dk = REDUCED ? 0 : Math.pow(Math.sin(clamp(dp, 0, 1) * Math.PI), 1.4) * (mobile() ? 0.65 : 1);
+  let cx = pointerSmooth.x * 0.7 + world.position.x * dk, cy = pointerSmooth.y * 0.45 + world.position.y * dk;
+  let cz = baseZ + zoom.z - 7.6 * dk;
+  let lx = world.position.x * dk, ly = world.position.y * dk, lz = 0;
+  const fk = focus.k;
+  if (focus.node && fk > 0.0005) {
+    focus.node.getWorldPosition(tmpF);
+    cx = lerp(cx, tmpF.x * 1.04, fk); cy = lerp(cy, tmpF.y * 1.04, fk); cz = lerp(cz, tmpF.z + 2.4, fk);
+    lx = lerp(lx, tmpF.x, fk); ly = lerp(ly, tmpF.y, fk); lz = lerp(lz, tmpF.z, fk);
+  }
+  camera.position.set(cx, cy, cz);
+  camera.lookAt(lx, ly, lz);
+  camera.fov = 42 + zoom.fov - fk * 8 + dk * 14 + Math.min(Math.abs(scrollVel) * 0.16, 12);
+  camera.updateProjectionMatrix();
 
   const hv = pMat.uniforms.uHover.value = lerp(pMat.uniforms.uHover.value, uiHover, 0.06);
   state.spin += dt * (0.09 + Math.abs(scrollVel) * 0.004 + hv * 0.25);
@@ -462,12 +533,13 @@ function render() {
     orbit.scale.setScalar(0.85 + fade * 0.15);
     nodes.forEach((n, i) => {
       const u = n.userData, cfg = RINGS[u.ring];
-      if (hovered !== n) u.angle += dt * cfg.speed;
+      const isFocus = focus.node === n;
+      if (hovered !== n && !isFocus) u.angle += dt * cfg.speed * (1 - fk * 0.9);
       n.position.set(Math.cos(u.angle) * cfg.r, Math.sin(u.angle) * cfg.r, 0);
-      u.hover = lerp(u.hover, hovered === n ? 1 : 0, 0.15);
-      const sc = 1 + u.hover * 0.35;
+      u.hover = lerp(u.hover, hovered === n || isFocus ? 1 : 0, 0.15);
+      const sc = 1 + u.hover * 0.35 - (isFocus ? fk * 0.45 : 0);
       n.scale.set(u.base.x * sc, u.base.y * sc, 1);
-      n.material.opacity = fade * (0.75 + u.hover * 0.25);
+      n.material.opacity = fade * (0.75 + u.hover * 0.25) * (isFocus ? 1 : 1 - fk * 0.75);
       // link endpoints in orbit space
       tmpV.copy(n.position).applyMatrix4(ringGroups[u.ring].matrix);
       nodeWorld[i].copy(tmpV);
@@ -492,10 +564,31 @@ function render() {
       if (h !== hovered) {
         hovered = h;
         document.body.classList.toggle('node-hover', !!h);
-        if (h && tip) { tip.querySelector('strong').textContent = h.userData.name; tip.querySelector('span').textContent = h.userData.desc; }
-        tip && tip.classList.toggle('show', !!h);
+        if (cursorEl) { cursorEl.classList.toggle('label', !!h); cursorLabel.textContent = h ? (h === focus.node ? 'Back' : 'Zoom') : ''; }
+        if (!focus.node) {
+          if (h && tip) { tip.querySelector('strong').textContent = h.userData.name; tip.querySelector('span').textContent = h.userData.desc; }
+          tip && tip.classList.toggle('show', !!h);
+        }
       }
-    } else if (hovered) { hovered = null; tip && tip.classList.remove('show'); }
+    } else if (hovered) {
+      hovered = null; document.body.classList.remove('node-hover');
+      if (cursorEl) { cursorEl.classList.remove('label'); cursorLabel.textContent = ''; }
+      if (!focus.node) tip && tip.classList.remove('show');
+    }
+    // pin the tooltip beside the focused node on screen
+    if (focus.node && tip) {
+      focus.node.getWorldPosition(tmpC).project(camera);
+      const sx = (tmpC.x * 0.5 + 0.5) * innerWidth, sy = (-tmpC.y * 0.5 + 0.5) * innerHeight;
+      tip.style.transform = `translate(${Math.min(sx + 40, innerWidth - 260)}px, ${sy - 20}px)`;
+    }
+  }
+
+  // radial zoom blur from the particle core
+  if (zoomPass && zoomPass.enabled) {
+    tmpC.copy(world.position).project(camera);
+    zoomPass.uniforms.uCenter.value.set(clamp(tmpC.x * 0.5 + 0.5, 0, 1), clamp(tmpC.y * 0.5 + 0.5, 0, 1));
+    if (bloom) bloom.strength = (mobile() ? 0.7 : 0.95) * (1 - dk * 0.45);
+    zoomPass.uniforms.uStrength.value = zoom.blur + dk * 0.26 + Math.sin(fk * Math.PI) * 0.22 + Math.min(Math.abs(scrollVel) * 0.0025, 0.1);
   }
 
   if (composer) composer.render(); else renderer.render(scene, camera);
@@ -594,8 +687,17 @@ function initNav() {
 
 /* active section → scene + nav + HUD */
 const sections = $$('main > .section');
+let lastActive = null;
 function activate(sec) {
   const i = sections.indexOf(sec);
+  // dolly-zoom pulse on every section change (the hero → about change uses the scroll dive instead)
+  if (sceneReady && gsap && !REDUCED && lastActive && lastActive !== sec && i > 1) {
+    gsap.killTweensOf(zoom);
+    gsap.timeline()
+      .to(zoom, { z: 3.2, fov: -9, blur: 0.28, duration: 0.55, ease: 'power2.in' })
+      .to(zoom, { z: 0, fov: 0, blur: 0, duration: 1.6, ease: 'expo.out' });
+  }
+  lastActive = sec;
   morphTo(sec.dataset.shape);
   const m = mobile();
   target.x = m ? 0 : parseFloat(sec.dataset.x || 0);
@@ -636,7 +738,7 @@ function initTagSphere() {
     const k = i + 0.5, phi = Math.acos(1 - 2 * k / n), th = Math.PI * (1 + Math.sqrt(5)) * k;
     return { el: s, x: Math.cos(th) * Math.sin(phi), y: Math.sin(th) * Math.sin(phi), z: Math.cos(phi), w: 0 };
   });
-  let ax = 0.0018, ay = 0.0032, drag = false, lx = 0, ly = 0, visible = false, hover = false;
+  let zoomR = 0.4, ax = 0.0018, ay = 0.0032, drag = false, lx = 0, ly = 0, visible = false, hover = false;
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(box);
   box.addEventListener('pointerenter', () => (hover = true));
   box.addEventListener('pointerleave', () => { hover = false; drag = false; });
@@ -649,7 +751,8 @@ function initTagSphere() {
   const loop = () => {
     requestAnimationFrame(loop);
     if (!visible) return;
-    const R = box.clientWidth * 0.4;
+    zoomR = lerp(zoomR, hover || drag ? 0.47 : 0.4, 0.08); // sphere zooms toward you on hover
+    const R = box.clientWidth * zoomR;
     if (!hover && !drag) { ax = lerp(ax, 0.0016, 0.02); ay = lerp(ay, 0.0028, 0.02); }
     const cx = Math.cos(ax), sx = Math.sin(ax), cy = Math.cos(ay), sy = Math.sin(ay);
     for (const it of items) {
@@ -844,6 +947,16 @@ function setupScroll() {
         opacity: 1, y: 0, stagger: 0.05, duration: 0.8, ease: 'power3.out',
         scrollTrigger: { trigger: c, containerAnimation: tw, start: 'left 85%', toggleActions: 'play none none reverse' },
       });
+      if (REDUCED) return;
+      // focus zoom: each card zooms up to full size at the centre of the screen, then recedes
+      gsap.fromTo(c, { scale: 0.82, opacity: 0.45, rotateY: -8 }, {
+        scale: 1, opacity: 1, rotateY: 0, ease: 'none', transformPerspective: 1400,
+        scrollTrigger: { trigger: c, containerAnimation: tw, start: 'left right', end: 'center center', scrub: true },
+      });
+      gsap.fromTo(c, { scale: 1, opacity: 1, rotateY: 0 }, {
+        scale: 0.82, opacity: 0.45, rotateY: 8, ease: 'none', transformPerspective: 1400, immediateRender: false,
+        scrollTrigger: { trigger: c, containerAnimation: tw, start: 'center center', end: 'right left', scrub: true },
+      });
     });
     return () => sec.classList.remove('pinned');
   });
@@ -859,7 +972,7 @@ function setupScroll() {
   // 4) Generic reveals
   ST.batch('[data-reveal]', {
     start: 'top 88%',
-    onEnter: (els) => gsap.fromTo(els, { opacity: 0, y: 50, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.1, ease: 'power3.out', stagger: 0.08, overwrite: true, clearProps: 'transform,filter' }),
+    onEnter: (els) => gsap.fromTo(els, { opacity: 0, y: 50, scale: 0.9, filter: 'blur(8px)' }, { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 1.1, ease: 'power3.out', stagger: 0.08, overwrite: true, clearProps: 'transform,filter' }),
   });
   gsap.set('[data-reveal]', { opacity: 0 });
 
@@ -873,11 +986,36 @@ function setupScroll() {
   gsap.to('.tl-line span', { scaleY: 1, ease: 'none', scrollTrigger: { trigger: '.timeline', start: 'top 70%', end: 'bottom 60%', scrub: true } });
   gsap.fromTo('.job-list li', { opacity: 0, x: -20 }, { opacity: 1, x: 0, stagger: 0.06, duration: 0.7, ease: 'power2.out', clearProps: 'transform', scrollTrigger: { trigger: '.job-list', start: 'top 80%' } });
 
-  // 7) Hero parallax out
-  gsap.to('.hero-wrap', { yPercent: -18, opacity: 0.2, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+  // 7) ZOOM CHOREOGRAPHY
+  // 3D camera dives into the hero sphere while the hero scrolls away
+  ST.create({ trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true, onUpdate: (s) => { heroDive.p = s.progress; }, onLeave: () => { heroDive.p = 1; }, onLeaveBack: () => { heroDive.p = 0; } });
 
-  // 8) Marquee speed reacts to scroll direction
-  gsap.to('.marquee', { xPercent: -6, ease: 'none', scrollTrigger: { trigger: '.marquee', start: 'top bottom', end: 'bottom top', scrub: true } });
+  if (!REDUCED) {
+    // hero text flies past the camera (zoom-through)
+    gsap.fromTo('.hero-wrap', { scale: 1, opacity: 1, yPercent: 0 }, { scale: 1.45, opacity: 0, yPercent: -6, ease: 'power1.in', transformOrigin: '25% 45%', scrollTrigger: { trigger: '.hero', start: 'top top', end: '85% top', scrub: true } });
+    gsap.fromTo('.scroll-cue, .hero-hint', { scale: 1 }, { scale: 0.6, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: '30% top', scrub: true } });
+
+    // marquee zooms up as it crosses the screen
+    gsap.fromTo('.marquee', { xPercent: 0, scale: 0.9 }, { xPercent: -6, scale: 1.14, ease: 'none', scrollTrigger: { trigger: '.marquee', start: 'top bottom', end: 'bottom top', scrub: true } });
+
+    // every section zooms in as it arrives and zooms back out as it leaves
+    sections.forEach((s) => {
+      if (s.id === 'home' || s.id === 'projects') return;
+      const w = $('.wrap', s);
+      gsap.fromTo(w, { scale: 0.84, opacity: 0.25 }, { scale: 1, opacity: 1, ease: 'none', transformOrigin: '50% 0%', scrollTrigger: { trigger: s, start: 'top bottom', end: 'top 35%', scrub: true } });
+      gsap.fromTo(w, { scale: 1, opacity: 1 }, { scale: 0.9, opacity: 0.3, ease: 'none', transformOrigin: '50% 100%', immediateRender: false, scrollTrigger: { trigger: s, start: 'bottom 45%', end: 'bottom top', scrub: true } });
+    });
+    $$('.proj-head').forEach((h) => gsap.fromTo(h, { scale: 0.85, opacity: 0.3 }, { scale: 1, opacity: 1, ease: 'none', transformOrigin: '0% 50%', scrollTrigger: { trigger: '#projects', start: 'top bottom', end: 'top 30%', scrub: true } }));
+
+    // contact: portal rings zoom past the viewer, the headline zooms down from huge
+    gsap.timeline({ scrollTrigger: { trigger: '#contact', start: 'top bottom', end: 'top 15%', scrub: true } })
+      .fromTo('.portal i', { scale: 0.05, opacity: 0 }, { scale: 3.2, opacity: 1, stagger: 0.15, ease: 'power2.in', duration: 1 })
+      .to('.portal i', { opacity: 0, stagger: 0.15, duration: 0.4 }, 0.75);
+    gsap.fromTo('.mega', { scale: 2.6, opacity: 0, filter: 'blur(14px)' }, { scale: 1, opacity: 1, filter: 'blur(0px)', ease: 'power2.out', transformOrigin: '0% 60%', scrollTrigger: { trigger: '#contact', start: 'top 85%', end: 'top 20%', scrub: true } });
+
+    // achievement & education numbers punch in with a zoom
+    $$('.achieve .big, .edu-stats b').forEach((b) => gsap.fromTo(b, { scale: 1.8, opacity: 0, transformOrigin: '0% 50%' }, { scale: 1, opacity: 1, ease: 'expo.out', duration: 1.2, clearProps: 'transform', scrollTrigger: { trigger: b, start: 'top 88%' } }));
+  }
 
   addEventListener('load', () => ST.refresh());
   document.fonts && document.fonts.ready.then(() => ST.refresh());
@@ -962,4 +1100,5 @@ function gradChars() {
   heroIntro();
   activate(sections[0]);
   booted = true;
+  sceneReady = true;
 })();

@@ -48,7 +48,7 @@
 <div class="noise" aria-hidden="true"></div>
 
 <div class="cursor" aria-hidden="true"><div class="cursor-dot"></div><div class="cursor-ring"><span class="cursor-label"></span></div></div>
-<div id="node-tip" role="tooltip"><strong></strong><span></span></div>
+<div id="node-tip" role="tooltip"><strong></strong><span></span><em>click to zoom in</em></div>
 <div class="progress" aria-hidden="true"><span></span></div>
 
 <!-- ============ NAV ============ -->
@@ -102,7 +102,7 @@
       <div class="stat"><b><span data-count="9">0</span></b><span>Certifications</span></div>
     </div>
   </div>
-  <div class="hero-hint mono" data-hero>drag · hover the nodes</div>
+  <div class="hero-hint mono" data-hero>hover · click a node to zoom</div>
   <a href="#about" class="scroll-cue" aria-label="Scroll to explore"><span class="mono">SCROLL</span><span class="mouse"><i></i></span></a>
 </section>
 
@@ -498,6 +498,7 @@ avg by(instance)(rate(node_cpu_seconds_total
 
 <!-- ============ CONTACT ============ -->
 <section class="section contact" id="contact" data-name="Contact" data-shape="wave" data-x="0" data-y="-1.2" data-s="1.15">
+  <div class="portal" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="wrap">
     <div class="eyebrow" data-reveal><span>07</span>Reach me directly</div>
     <div class="contact-grid">
