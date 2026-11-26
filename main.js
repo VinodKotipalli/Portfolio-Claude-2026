@@ -397,6 +397,32 @@ if (renderer) {
   setupRenderer();
 }
 
+/* ---------- Scene theming (dark = glowing additive, light = crisp ink) ---------- */
+const SCENE_THEMES = {
+  dark: { a: '#22d3ee', b: '#8b7cf8', c: '#ff9f1c', link: '#22d3ee', ring: '#7c8cff', pk: '#ffb347', blend: THREE.AdditiveBlending, bloom: 1, stars: 0.7, particles: 1 },
+  light: { a: '#0e7490', b: '#5b21b6', c: '#c2410c', link: '#0e7490', ring: '#4f46e5', pk: '#c2410c', blend: THREE.NormalBlending, bloom: 0.18, stars: 0, particles: 1.5 },
+};
+const sceneTheme = { bloom: 1, particles: 1 };
+function setSceneTheme(name, instant) {
+  const th = SCENE_THEMES[name] || SCENE_THEMES.dark;
+  const dur = instant || !gsap ? 0 : 0.9;
+  const tweenColor = (col, hex) => {
+    const to = new THREE.Color(hex);
+    if (dur) gsap.to(col, { r: to.r, g: to.g, b: to.b, duration: dur, ease: 'power2.out' }); else col.copy(to);
+  };
+  tweenColor(pMat.uniforms.uColA.value, th.a);
+  tweenColor(pMat.uniforms.uColB.value, th.b);
+  tweenColor(pMat.uniforms.uColC.value, th.c);
+  tweenColor(linkMat.color, th.link);
+  tweenColor(pkMat.color, th.pk);
+  ringGroups.forEach(g => tweenColor(g.children[0].material.color, th.ring));
+  [pMat, linkMat, pkMat, ...ringGroups.map(g => g.children[0].material)].forEach((m) => { m.blending = th.blend; m.needsUpdate = true; });
+  if (dur) {
+    gsap.to(sceneTheme, { bloom: th.bloom, particles: th.particles, duration: dur });
+    gsap.to(stars.material, { opacity: th.stars, duration: dur });
+  } else { sceneTheme.bloom = th.bloom; sceneTheme.particles = th.particles; stars.material.opacity = th.stars; }
+}
+
 /* ---------- Morphing between shapes ---------- */
 const morph = { v: 1 };
 let currentShape = 'sphere';
@@ -515,7 +541,8 @@ function render() {
   // uniforms
   pMat.uniforms.uTime.value = t;
   pMat.uniforms.uProgress.value = morph.v;
-  pMat.uniforms.uOpacity.value = lerp(pMat.uniforms.uOpacity.value, mobile() && scrollY > innerHeight * 0.6 ? 0.55 : 1, 0.05);
+  // phones: particles sit quieter behind text so copy stays readable
+  pMat.uniforms.uOpacity.value = lerp(pMat.uniforms.uOpacity.value, (mobile() ? (scrollY > innerHeight * 0.6 ? 0.45 : 0.7) : 1) * sceneTheme.particles, 0.05);
 
   // mouse → local particle space
   ray.setFromCamera(pointer, camera);
@@ -540,6 +567,7 @@ function render() {
       const sc = 1 + u.hover * 0.35 - (isFocus ? fk * 0.45 : 0);
       n.scale.set(u.base.x * sc, u.base.y * sc, 1);
       n.material.opacity = fade * (0.75 + u.hover * 0.25) * (isFocus ? 1 : 1 - fk * 0.75);
+      n.visible = !mobile(); // labels would sit on top of the hero text on phones
       // link endpoints in orbit space
       tmpV.copy(n.position).applyMatrix4(ringGroups[u.ring].matrix);
       nodeWorld[i].copy(tmpV);
@@ -583,11 +611,12 @@ function render() {
     }
   }
 
-  // radial zoom blur from the particle core
+  if (bloom) bloom.strength = (mobile() ? 0.55 : 0.95) * (1 - dk * 0.45) * sceneTheme.bloom;
+  // radial zoom blur from the particle core (desktop only — keeps text crisp on phones)
+  if (zoomPass) zoomPass.enabled = !REDUCED && !mobile();
   if (zoomPass && zoomPass.enabled) {
     tmpC.copy(world.position).project(camera);
     zoomPass.uniforms.uCenter.value.set(clamp(tmpC.x * 0.5 + 0.5, 0, 1), clamp(tmpC.y * 0.5 + 0.5, 0, 1));
-    if (bloom) bloom.strength = (mobile() ? 0.7 : 0.95) * (1 - dk * 0.45);
     zoomPass.uniforms.uStrength.value = zoom.blur + dk * 0.26 + Math.sin(fk * Math.PI) * 0.22 + Math.min(Math.abs(scrollVel) * 0.0025, 0.1);
   }
 
@@ -701,7 +730,7 @@ function activate(sec) {
   morphTo(sec.dataset.shape);
   const m = mobile();
   target.x = m ? 0 : parseFloat(sec.dataset.x || 0);
-  target.y = m ? (sec.id === 'home' ? 1.6 : 0) : parseFloat(sec.dataset.y || 0);
+  target.y = m ? (sec.id === 'home' ? 2.3 : 0) : parseFloat(sec.dataset.y || 0);
   target.s = (m ? 0.8 : 1) * parseFloat(sec.dataset.s || 1);
   $('#secNo').textContent = String(i + 1).padStart(2, '0');
   $('#secName').textContent = sec.dataset.name;
@@ -831,6 +860,43 @@ function initSkillLinks() {
 function initCodeLines() {
   $$('pre.code').forEach((pre) => {
     pre.innerHTML = pre.innerHTML.split('\n').map(l => `<span class="ln">${l || ' '}</span>`).join('');
+  });
+}
+
+/* ---------- Theme switch with circular reveal ---------- */
+function initTheme() {
+  const root = document.documentElement, btn = $('.theme-btn'), meta = $('meta[name="theme-color"]');
+  const apply = (t) => {
+    root.dataset.theme = t;
+    try { localStorage.setItem('theme', t); } catch (e) { /* storage blocked — theme still applies */ }
+    if (meta) meta.setAttribute('content', t === 'light' ? '#f3f5fb' : '#04050a');
+    btn.setAttribute('aria-label', t === 'light' ? 'Switch to dark theme' : 'Switch to light theme');
+    btn.setAttribute('aria-pressed', String(t === 'light'));
+    setSceneTheme(t);
+  };
+  setSceneTheme(root.dataset.theme || 'dark', true);
+  btn.setAttribute('aria-pressed', String(root.dataset.theme === 'light'));
+  btn.addEventListener('click', (e) => {
+    const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+    const r = btn.getBoundingClientRect();
+    const x = e.clientX || r.left + r.width / 2, y = e.clientY || r.top + r.height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin');
+    if (!document.startViewTransition || REDUCED) {
+      // fallback: cross-fade colours
+      root.classList.add('theme-anim'); apply(next);
+      setTimeout(() => root.classList.remove('theme-anim'), 700);
+      return;
+    }
+    root.classList.add('vt-run');
+    const vt = document.startViewTransition(() => apply(next));
+    vt.ready.then(() => {
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 950, easing: 'cubic-bezier(.65,0,.35,1)', pseudoElement: '::view-transition-new(root)' },
+      );
+    }).catch(() => {});
+    vt.finished.finally(() => root.classList.remove('vt-run'));
   });
 }
 
@@ -972,7 +1038,8 @@ function setupScroll() {
   // 4) Generic reveals
   ST.batch('[data-reveal]', {
     start: 'top 88%',
-    onEnter: (els) => gsap.fromTo(els, { opacity: 0, y: 50, scale: 0.9, filter: 'blur(8px)' }, { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 1.1, ease: 'power3.out', stagger: 0.08, overwrite: true, clearProps: 'transform,filter' }),
+    // phones skip the blur so text is never smeared mid-scroll
+    onEnter: (els) => gsap.fromTo(els, { opacity: 0, y: mobile() ? 24 : 50, scale: mobile() ? 0.97 : 0.9, filter: mobile() ? 'none' : 'blur(8px)' }, { opacity: 1, y: 0, scale: 1, filter: mobile() ? 'none' : 'blur(0px)', duration: mobile() ? 0.7 : 1.1, ease: 'power3.out', stagger: 0.08, overwrite: true, clearProps: 'transform,filter' }),
   });
   gsap.set('[data-reveal]', { opacity: 0 });
 
@@ -1002,8 +1069,10 @@ function setupScroll() {
     sections.forEach((s) => {
       if (s.id === 'home' || s.id === 'projects') return;
       const w = $('.wrap', s);
-      gsap.fromTo(w, { scale: 0.84, opacity: 0.25 }, { scale: 1, opacity: 1, ease: 'none', transformOrigin: '50% 0%', scrollTrigger: { trigger: s, start: 'top bottom', end: 'top 35%', scrub: true } });
-      gsap.fromTo(w, { scale: 1, opacity: 1 }, { scale: 0.9, opacity: 0.3, ease: 'none', transformOrigin: '50% 100%', immediateRender: false, scrollTrigger: { trigger: s, start: 'bottom 45%', end: 'bottom top', scrub: true } });
+      // phones: gentler zoom and no fading, so text is always readable while scrolling
+      const m = mobile(), inS = m ? 0.95 : 0.84, inO = m ? 1 : 0.25, outS = m ? 0.97 : 0.9, outO = m ? 1 : 0.3;
+      gsap.fromTo(w, { scale: inS, opacity: inO }, { scale: 1, opacity: 1, ease: 'none', transformOrigin: '50% 0%', scrollTrigger: { trigger: s, start: 'top bottom', end: 'top 35%', scrub: true } });
+      gsap.fromTo(w, { scale: 1, opacity: 1 }, { scale: outS, opacity: outO, ease: 'none', transformOrigin: '50% 100%', immediateRender: false, scrollTrigger: { trigger: s, start: 'bottom 45%', end: 'bottom top', scrub: true } });
     });
     $$('.proj-head').forEach((h) => gsap.fromTo(h, { scale: 0.85, opacity: 0.3 }, { scale: 1, opacity: 1, ease: 'none', transformOrigin: '0% 50%', scrollTrigger: { trigger: '#projects', start: 'top bottom', end: 'top 30%', scrub: true } }));
 
@@ -1064,7 +1133,7 @@ function gradChars() {
     gsap.set('.hero-name .char', { yPercent: 115 });
   }
 
-  initRollText(); initCodeLines();
+  initRollText(); initCodeLines(); initTheme();
   initNav(); initCursor(); initMagnetic(); initTilt(); initRoles(); initTagSphere(); initSkillLinks(); initHeroHover(); initPipeline(); initCerts(); initContact();
 
   if (renderer) {
@@ -1091,7 +1160,8 @@ function gradChars() {
 
   await runLoader();
   window.__booted = true;
-  $('#loader').classList.add('done');
+  // the inline safety net may already have removed the loader on a slow connection
+  $('#loader')?.classList.add('done');
   document.body.classList.remove('loading');
   setTimeout(() => $('#loader')?.remove(), 900);
 
