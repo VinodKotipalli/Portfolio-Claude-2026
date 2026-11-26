@@ -176,6 +176,27 @@ const SHAPES = {
     }
     return tiltX(a, 1.0);
   },
+  gate() { // an arched doorway with light spilling out toward the viewer
+    const a = new Float32Array(COUNT * 3), W = 2.3, H = 3.8, R = W / 2;
+    for (let i = 0; i < COUNT; i++) {
+      const r = Math.random();
+      let x, y, z;
+      if (r < 0.5) { // arched frame outline
+        const s = Math.random();
+        if (s < 0.3) { const th = Math.random() * Math.PI; x = Math.cos(th) * R; y = H / 2 - R + Math.sin(th) * R; }
+        else if (s < 0.65) { x = -R; y = rand(-H / 2, H / 2 - R); }
+        else { x = R; y = rand(-H / 2, H / 2 - R); }
+        x += rand(-0.05, 0.05); y += rand(-0.05, 0.05); z = rand(-0.12, 0.12);
+      } else if (r < 0.62) { // centre seam between the two doors
+        x = rand(-0.03, 0.03); y = rand(-H / 2, H / 2 - 0.2); z = rand(-0.05, 0.05);
+      } else { // light beams pouring out
+        const t = Math.pow(Math.random(), 0.8);
+        x = rand(-0.35, 0.35) * (1 + t * 3.2); y = rand(-H / 2, H / 2 - 0.4) * (1 + t * 0.5) - t * 0.6; z = t * 4.5;
+      }
+      a[i * 3] = x; a[i * 3 + 1] = y; a[i * 3 + 2] = z;
+    }
+    return a;
+  },
   wave() {
     const a = new Float32Array(COUNT * 3), side = Math.ceil(Math.sqrt(COUNT)), W = 11;
     for (let i = 0; i < COUNT; i++) {
@@ -456,7 +477,7 @@ const tip = $('#node-tip');
 let hovered = null;
 // hovering any interactive card/control "energises" the 3D particles
 let uiHover = 0;
-const HOVER_SEL = '.glass, .btn, .stat, .focus li, .marquee, .socials a, .contact-links a, .pill, .chip, .tags li, .job-stack span';
+const HOVER_SEL = '.glass, .btn, .door-frame, .stat, .focus li, .marquee, .socials a, .contact-links a, .pill, .chip, .tags li, .job-stack span';
 if (!TOUCH) document.addEventListener('pointerover', (e) => { uiHover = e.target.closest(HOVER_SEL) ? 1 : 0; });
 addEventListener('pointermove', (e) => {
   pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
@@ -758,7 +779,7 @@ function initRoles() {
 
 function initTagSphere() {
   const box = $('#tagsphere'); if (!box) return;
-  const tags = ['AWS', 'Terraform', 'Kubernetes', 'Amazon EKS', 'Docker', 'Helm', 'Prometheus', 'Grafana', 'Jenkins', 'GitHub Actions', 'Python', 'Java', 'Bash', 'EC2', 'S3', 'Lambda', 'RDS', 'ECR', 'Auto Scaling', 'SNS', 'CloudWatch', 'VPC', 'Route 53', 'ALB / NLB', 'NAT Gateway', 'CloudFront', 'Direct Connect', 'IAM', 'KMS', 'Secrets Manager', 'WAF', 'Shield', 'GuardDuty', 'Security Hub', 'CloudTrail', 'AWS Config', 'CloudFormation', 'Ansible', 'Dynatrace', 'Alertmanager', 'PromQL', 'Node Exporter', 'Git', 'GitLab', 'CodePipeline', 'MySQL', 'PostgreSQL', 'Linux', 'GitOps', 'SRE'];
+  const tags = ['AWS', 'Terraform', 'Kubernetes', 'Amazon EKS', 'Docker', 'Helm', 'Prometheus', 'Grafana', 'Jenkins', 'GitHub Actions', 'Python', 'Java', 'Bash', 'EC2', 'S3', 'Lambda', 'RDS', 'ECR', 'Auto Scaling', 'SNS', 'CloudWatch', 'VPC', 'Route 53', 'ALB / NLB', 'NAT Gateway', 'CloudFront', 'Direct Connect', 'IAM', 'KMS', 'Secrets Manager', 'WAF', 'Shield', 'GuardDuty', 'Security Hub', 'CloudTrail', 'AWS Config', 'CloudFormation', 'Ansible', 'Dynatrace', 'Alertmanager', 'PromQL', 'Node Exporter', 'Git', 'GitLab', 'CodePipeline', 'MySQL', 'PostgreSQL', 'Linux', 'GitOps', 'SRE', 'Argo CD', 'NGINX Ingress', 'ELK'];
   const key = new Set(['AWS', 'Terraform', 'Kubernetes', 'Prometheus', 'Grafana', 'Jenkins', 'Docker', 'Amazon EKS']);
   const n = tags.length;
   const items = tags.map((t, i) => {
@@ -861,6 +882,78 @@ function initCodeLines() {
   $$('pre.code').forEach((pre) => {
     pre.innerHTML = pre.innerHTML.split('\n').map(l => `<span class="ln">${l || ' '}</span>`).join('');
   });
+}
+
+/* ---------- Résumé: full-screen double doors swing open ---------- */
+function initDoors() {
+  const ov = $('#doorOverlay'); if (!ov) return;
+  const room = $('.dv-room', ov), dv = $('.dv-doors', ov), [dl, dr] = $$('.dv-doors .door', ov);
+  const seam = $('.dv-seam', ov), light = $('.dv-light', ov), rays = $('.dv-rays', ov), handles = $$('.dv-doors .door-handle', ov);
+  const closeBtn = $('.dv-close', ov);
+  let isOpen = false, lastFocus = null, tl = null;
+
+  const finishClose = () => {
+    ov.hidden = true;
+    document.documentElement.classList.remove('door-open');
+    document.body.classList.remove('door-open');
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+  };
+
+  if (gsap && !REDUCED) {
+    tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.inOut' }, onReverseComplete: finishClose })
+      .fromTo(ov, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3, ease: 'power1.out' })
+      .fromTo(dv, { scale: 0.78 }, { scale: 1, duration: 0.7, ease: 'expo.out' }, 0)          // doors rush toward you
+      .fromTo([dl, dr], { rotateY: 0 }, { rotateY: 0, duration: 0.01 }, 0)
+      .fromTo(seam, { scaleY: 0, opacity: 0 }, { scaleY: 1, opacity: 1, duration: 0.45, ease: 'power2.out' }, 0.3)  // light leaks through the seam
+      .to(handles, { rotate: -38, duration: 0.25, ease: 'power2.in' }, 0.6)                    // handles turn
+      .addLabel('swing', 0.85)
+      .to(dl, { rotateY: 108, duration: 1.5 }, 'swing')                                        // doors swing inward
+      .to(dr, { rotateY: -108, duration: 1.5 }, 'swing')
+      .to(dv, { scale: 1.45, duration: 1.5 }, 'swing')                                         // camera walks through
+      .to(seam, { opacity: 0, duration: 0.3 }, 'swing')
+      .fromTo(light, { opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1.5, duration: 0.9, ease: 'power2.out' }, 'swing')
+      .to(light, { opacity: 0, duration: 1.1, ease: 'power2.inOut' }, 'swing+=0.8')
+      .fromTo(rays, { opacity: 0, scale: 0.5, rotate: -12 }, { opacity: 1, scale: 1.4, rotate: 8, duration: 1.4, ease: 'power2.out' }, 'swing')
+      .to(rays, { opacity: 0, duration: 0.7 }, 'swing+=1.05')
+      .fromTo(room, { opacity: 0, scale: 0.8, y: 40, filter: 'blur(14px)' }, { opacity: 1, scale: 1, y: 0, filter: 'blur(0px)', duration: 1.2, ease: 'expo.out' }, 'swing+=0.45')
+      .fromTo('.resume-doc > *', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.7, stagger: 0.06, ease: 'power3.out' }, 'swing+=0.75')
+      .fromTo(closeBtn, { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.5 }, 'swing+=1');
+  }
+
+  const open = () => {
+    if (isOpen) return;
+    isOpen = true; lastFocus = document.activeElement;
+    zoomOut();
+    ov.hidden = false; room.scrollTop = 0;
+    document.documentElement.classList.add('door-open');
+    document.body.classList.add('door-open');
+    if (tl) { tl.timeScale(1).play(0); } else { ov.style.opacity = 1; }
+    setTimeout(() => closeBtn.focus({ preventScroll: true }), tl ? 1600 : 0);
+  };
+  const close = () => {
+    if (!isOpen) return;
+    isOpen = false;
+    if (tl) tl.timeScale(1.7).reverse(); else finishClose();
+  };
+
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('[data-door]');
+    if (trigger) { e.preventDefault(); document.body.classList.remove('menu-open'); open(); }
+  });
+  closeBtn.addEventListener('click', close);
+  addEventListener('keydown', (e) => {
+    if (!isOpen) return;
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    if (e.key === 'Tab') { // keep keyboard focus inside the dialog
+      const f = $$('a[href], button:not([disabled])', ov).filter(el => el.offsetParent !== null);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+  // deep link: saivinodportfolio.site/#resume-open opens the door straight away
+  if (location.hash === '#resume-open') setTimeout(open, 600);
 }
 
 /* ---------- Theme switch with circular reveal ---------- */
@@ -1133,7 +1226,7 @@ function gradChars() {
     gsap.set('.hero-name .char', { yPercent: 115 });
   }
 
-  initRollText(); initCodeLines(); initTheme();
+  initRollText(); initCodeLines(); initTheme(); initDoors();
   initNav(); initCursor(); initMagnetic(); initTilt(); initRoles(); initTagSphere(); initSkillLinks(); initHeroHover(); initPipeline(); initCerts(); initContact();
 
   if (renderer) {
