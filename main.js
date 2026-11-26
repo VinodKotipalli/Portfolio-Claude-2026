@@ -203,11 +203,11 @@ const pMat = new THREE.ShaderMaterial({
   uniforms: {
     uTime: { value: 0 }, uProgress: { value: 1 }, uSize: { value: mobile() ? 30 : 34 },
     uPR: { value: 1 }, uMouse: { value: new THREE.Vector3(99, 99, 99) }, uMouseK: { value: 0 },
-    uOpacity: { value: 1 },
+    uOpacity: { value: 1 }, uHover: { value: 0 },
     uColA: { value: new THREE.Color('#22d3ee') }, uColB: { value: new THREE.Color('#8b7cf8') }, uColC: { value: new THREE.Color('#ff9f1c') },
   },
   vertexShader: /* glsl */`
-    uniform float uTime, uProgress, uSize, uPR, uMouseK;
+    uniform float uTime, uProgress, uSize, uPR, uMouseK, uHover;
     uniform vec3 uMouse;
     attribute vec3 aFrom; attribute vec3 aTo; attribute float aRand;
     varying float vRand; varying float vAlpha;
@@ -216,13 +216,14 @@ const pMat = new THREE.ShaderMaterial({
       vec3 pos = mix(aFrom, aTo, t);
       float mid = sin(t * 3.14159);
       pos += normalize(pos + 0.0001) * mid * 0.9 * (aRand - 0.3);
-      pos += vec3(sin(uTime * 0.7 + aRand * 31.0), cos(uTime * 0.6 + aRand * 17.0), sin(uTime * 0.5 + aRand * 11.0)) * 0.035;
+      pos += vec3(sin(uTime * 0.7 + aRand * 31.0), cos(uTime * 0.6 + aRand * 17.0), sin(uTime * 0.5 + aRand * 11.0)) * (0.035 + uHover * 0.05);
+      pos *= 1.0 + uHover * (0.05 + 0.04 * sin(uTime * 3.0 + aRand * 6.283));
       vec3 d = pos - uMouse;
       float dist = length(d);
       pos += normalize(d + 0.0001) * smoothstep(1.5, 0.0, dist) * 0.75 * uMouseK;
       vec4 mv = modelViewMatrix * vec4(pos, 1.0);
       gl_Position = projectionMatrix * mv;
-      gl_PointSize = uSize * (0.35 + aRand * 0.95) * uPR / -mv.z;
+      gl_PointSize = uSize * (0.35 + aRand * 0.95) * (1.0 + uHover * 0.35) * uPR / -mv.z;
       vRand = aRand;
       vAlpha = smoothstep(22.0, 5.0, -mv.z) * (0.55 + 0.45 * smoothstep(1.5, 0.0, dist) * uMouseK + 0.45);
     }`,
@@ -395,6 +396,10 @@ const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
 const hitPt = new THREE.Vector3();
 const tip = $('#node-tip');
 let hovered = null;
+// hovering any interactive card/control "energises" the 3D particles
+let uiHover = 0;
+const HOVER_SEL = '.glass, .btn, .stat, .focus li, .marquee, .socials a, .contact-links a, .pill, .chip, .tags li, .job-stack span';
+if (!TOUCH) document.addEventListener('pointerover', (e) => { uiHover = e.target.closest(HOVER_SEL) ? 1 : 0; });
 addEventListener('pointermove', (e) => {
   pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   pointerActive = true;
@@ -429,7 +434,8 @@ function render() {
   camera.position.y = pointerSmooth.y * 0.45;
   camera.lookAt(0, 0, 0);
 
-  state.spin += dt * (0.09 + Math.abs(scrollVel) * 0.004);
+  const hv = pMat.uniforms.uHover.value = lerp(pMat.uniforms.uHover.value, uiHover, 0.06);
+  state.spin += dt * (0.09 + Math.abs(scrollVel) * 0.004 + hv * 0.25);
   points.rotation.y = state.spin;
   points.rotation.x = Math.sin(t * 0.15) * 0.15 + scrollVel * 0.0015;
   stars.rotation.y = t * 0.008;
@@ -548,6 +554,8 @@ function initTilt() {
       const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
       el.style.transition = 'transform .12s linear';
       el.style.transform = `perspective(900px) rotateX(${-py * 8}deg) rotateY(${px * 10}deg) translateZ(0)`;
+      el.style.setProperty('--hx', `${(px + 0.5) * 100}%`);
+      el.style.setProperty('--hy', `${(py + 0.5) * 100}%`);
     });
     el.addEventListener('pointerleave', () => { el.style.transition = ''; el.style.transform = ''; });
   });
@@ -656,6 +664,71 @@ function initTagSphere() {
     }
   };
   loop();
+}
+
+/* ---------- Hover interactions ---------- */
+// Rolling text: a second copy slides up from below on hover
+function initRollText() {
+  $$('.nav-links a, .btn > span, .contact-links a, .footer a').forEach((el) => {
+    const text = el.textContent;
+    el.textContent = '';
+    const roll = document.createElement('span'); roll.className = 'roll';
+    const a = document.createElement('span'); a.textContent = text;
+    const b = document.createElement('span'); b.textContent = text; b.setAttribute('aria-hidden', 'true');
+    roll.append(a, b); el.appendChild(roll);
+  });
+}
+
+// Hero name: letters ripple upward around the hovered letter
+function initHeroHover() {
+  if (TOUCH || REDUCED || !gsap) return;
+  $$('.hero-name .split').forEach((line) => {
+    const chars = $$('.char', line);
+    chars.forEach((c, i) => c.addEventListener('pointerenter', () => {
+      if (!$('.hero-name').classList.contains('intro-done')) return;
+      chars.forEach((o, j) => {
+        const d = Math.abs(i - j);
+        if (d > 3) return;
+        gsap.to(o, {
+          yPercent: -(26 - d * 7), rotate: (j - i) * 4, scale: d === 0 ? 1.08 : 1, duration: 0.28, ease: 'power3.out', overwrite: 'auto',
+          onComplete: () => gsap.to(o, { yPercent: 0, rotate: 0, scale: 1, duration: 1, ease: 'elastic.out(1, 0.35)' }),
+        });
+      });
+    }));
+  });
+}
+
+// Skills: category cards → chips, linked to the 3D tag sphere
+function initSkillLinks() {
+  const sphere = $('#tagsphere'); if (!sphere) return;
+  const tags = $$('span', sphere);
+  const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const match = (t) => {
+    const n = norm(t);
+    return tags.filter((g) => { const m = norm(g.textContent); return m === n || (n.length > 2 && m.length > 2 && (m.includes(n) || n.includes(m))); });
+  };
+  $$('.cat').forEach((cat) => {
+    const p = $('p', cat);
+    const items = p.textContent.split('·').map(s => s.trim()).filter(Boolean);
+    p.textContent = ''; p.classList.add('chips');
+    const all = new Set();
+    items.forEach((t) => {
+      const ch = document.createElement('span'); ch.className = 'chip'; ch.textContent = t; p.appendChild(ch);
+      const m = match(t); m.forEach(g => all.add(g));
+      ch.addEventListener('pointerenter', () => m.forEach(g => g.classList.add('hit')));
+      ch.addEventListener('pointerleave', () => m.forEach(g => g.classList.remove('hit')));
+    });
+    if (TOUCH) return;
+    cat.addEventListener('pointerenter', () => { sphere.classList.add('focusing'); all.forEach(g => g.classList.add('focus')); });
+    cat.addEventListener('pointerleave', () => { sphere.classList.remove('focusing'); tags.forEach(g => g.classList.remove('focus', 'hit')); });
+  });
+}
+
+// Code blocks: one span per line so each line highlights on hover
+function initCodeLines() {
+  $$('pre.code').forEach((pre) => {
+    pre.innerHTML = pre.innerHTML.split('\n').map(l => `<span class="ln">${l || ' '}</span>`).join('');
+  });
 }
 
 function initPipeline() {
@@ -786,7 +859,7 @@ function setupScroll() {
   // 4) Generic reveals
   ST.batch('[data-reveal]', {
     start: 'top 88%',
-    onEnter: (els) => gsap.fromTo(els, { opacity: 0, y: 50, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.1, ease: 'power3.out', stagger: 0.08, overwrite: true }),
+    onEnter: (els) => gsap.fromTo(els, { opacity: 0, y: 50, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.1, ease: 'power3.out', stagger: 0.08, overwrite: true, clearProps: 'transform,filter' }),
   });
   gsap.set('[data-reveal]', { opacity: 0 });
 
@@ -798,7 +871,7 @@ function setupScroll() {
 
   // 6) Timeline fill
   gsap.to('.tl-line span', { scaleY: 1, ease: 'none', scrollTrigger: { trigger: '.timeline', start: 'top 70%', end: 'bottom 60%', scrub: true } });
-  gsap.from('.job-list li', { opacity: 0, x: -20, stagger: 0.06, duration: 0.7, ease: 'power2.out', scrollTrigger: { trigger: '.job-list', start: 'top 80%' } });
+  gsap.from('.job-list li', { opacity: 0, x: -20, stagger: 0.06, duration: 0.7, ease: 'power2.out', clearProps: 'transform', scrollTrigger: { trigger: '.job-list', start: 'top 80%' } });
 
   // 7) Hero parallax out
   gsap.to('.hero-wrap', { yPercent: -18, opacity: 0.2, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
@@ -813,10 +886,11 @@ function setupScroll() {
 function heroIntro() {
   const chars = $$('.hero-name .char'), bits = $$('[data-hero]');
   const counters = () => $$('.hero [data-count]').forEach(countUp);
-  if (!gsap || REDUCED) { counters(); return; }
+  const done = () => $('.hero-name').classList.add('intro-done');
+  if (!gsap || REDUCED) { counters(); done(); return; }
   const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
-  tl.fromTo(chars, { yPercent: 115, rotate: 8 }, { yPercent: 0, rotate: 0, duration: 1.4, stagger: 0.035 })
-    .fromTo(bits, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 1.1, stagger: 0.08 }, '-=1.0')
+  tl.fromTo(chars, { yPercent: 115, rotate: 8 }, { yPercent: 0, rotate: 0, duration: 1.4, stagger: 0.035, onComplete: done })
+    .fromTo(bits, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 1.1, stagger: 0.08, clearProps: 'transform' }, '-=1.0')
     .fromTo('.nav', { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 1 }, '-=1.1')
     .fromTo('.hud, .dots, .scroll-cue', { opacity: 0 }, { opacity: 1, duration: 1 }, '-=.8')
     .add(counters, '-=.9');
@@ -852,7 +926,8 @@ function gradChars() {
     gsap.set('.hero-name .char', { yPercent: 115 });
   }
 
-  initNav(); initCursor(); initMagnetic(); initTilt(); initRoles(); initTagSphere(); initPipeline(); initCerts(); initContact();
+  initRollText(); initCodeLines();
+  initNav(); initCursor(); initMagnetic(); initTilt(); initRoles(); initTagSphere(); initSkillLinks(); initHeroHover(); initPipeline(); initCerts(); initContact();
 
   if (renderer) {
     // pre-compute shapes during loader so morphs never hitch

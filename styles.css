@@ -532,6 +532,146 @@ main, .footer { position: relative; z-index: 2; }
   .edu-stats { grid-template-columns: 1fr; }
 }
 
+/* =========================================================
+   HOVER MOTION SYSTEM — every section
+   ========================================================= */
+/* rolling text (nav, buttons, links) */
+.roll { display: inline-grid; overflow: hidden; vertical-align: top; line-height: 1.3; }
+.roll > span { grid-area: 1 / 1; transition: transform .55s var(--ease); }
+.roll > span:last-child { transform: translateY(105%); color: var(--cyan); }
+.btn-glow .roll > span:last-child { color: #04050a; }
+.contact-links .roll > span:last-child { color: #04050a; }
+
+/* skill chips (built from category text) */
+.cat p.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 500 12px var(--f-mono); padding: 4px 9px; border-radius: 7px; border: 1px solid var(--line); color: var(--muted); transition: color .25s, border-color .25s, background .25s, transform .35s var(--ease); }
+.tagsphere span { transition: color .25s, background .25s, border-color .25s, filter .35s, box-shadow .35s; }
+.tagsphere.focusing span:not(.focus) { filter: blur(1.5px); color: var(--dim); }
+.tagsphere span.focus { color: var(--cyan); border-color: rgba(34, 211, 238, .5); background: rgba(34, 211, 238, .1); opacity: 1 !important; }
+.tagsphere span.hit { color: #04050a; background: var(--cyan); box-shadow: 0 0 22px rgba(34, 211, 238, .8); }
+.code .ln { display: block; margin: 0 -16px; padding: 0 16px; border-left: 2px solid transparent; transition: background .2s, border-color .2s; }
+.hero-name.intro-done .line { overflow: visible; }
+
+/* transitions shared by touch + mouse */
+.pill, .stat, .cat, .chip, .job-list li, .job-stack span, .tags li, .proj-viz, .tier span, .pipeline li, .kpis div,
+.backend div, .ws span, .flow span, .node, .filters button, .edu-stats div, .focus li, .core b, .core span, .achieve .big,
+.code-badge, .issuer, .email-copy b, .email-copy i, .tl-node, .socials svg, .proj h3, .proj-no, .marquee span, .eyebrow span {
+  transition: transform .45s var(--ease), color .3s, background .35s, border-color .35s, box-shadow .45s, letter-spacing .45s, opacity .3s;
+}
+.h2 .word, .statement .word, .mega .word { transition: transform .5s var(--ease); }
+.h2 .word > span, .statement .word > span, .mega .word > span { transition: color .3s; }
+.stat { position: relative; padding-bottom: 12px; }
+.stat::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--grad); transform: scaleX(0); transform-origin: left; transition: transform .6s var(--ease); }
+.focus li { position: relative; overflow: hidden; }
+.focus li::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(34, 211, 238, .14), rgba(167, 139, 250, .06)); transform: scaleX(0); transform-origin: left; transition: transform .6s var(--ease); }
+.focus li::after { content: "→"; position: absolute; right: 20px; top: 50%; color: var(--cyan); opacity: 0; transform: translate(-10px, -50%); transition: transform .45s var(--ease), opacity .3s; }
+.focus li { isolation: isolate; }
+.job-list li::before { transition: transform .5s var(--ease), box-shadow .4s; }
+.contact-links a { position: relative; overflow: hidden; isolation: isolate; }
+.contact-links a::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--grad); transform: translateY(101%); transition: transform .5s var(--ease); border-radius: inherit; }
+.nav-links a { position: relative; }
+.nav-links a::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); transform: scale(0); transition: transform .4s var(--ease); }
+.nav-links a.active::after { transform: scale(1); }
+.cert[data-tilt]::after {
+  background:
+    radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, .09), transparent 45%),
+    linear-gradient(115deg, transparent 20%, rgba(34, 211, 238, .16) 36%, rgba(167, 139, 250, .18) 50%, rgba(255, 159, 28, .12) 64%, transparent 80%);
+  background-size: 100% 100%, 260% 260%;
+  background-position: 0 0, var(--hx, 50%) var(--hy, 50%);
+  mix-blend-mode: screen;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(a, button):hover .roll > span:first-child { transform: translateY(-105%); }
+  :is(a, button):hover .roll > span:last-child { transform: translateY(0); }
+  .nav-links a:hover::after { transform: scale(1); }
+  .logo:hover .logo-mark { transform: rotate(-8deg) scale(1.08); box-shadow: 0 0 24px rgba(34, 211, 238, .4); }
+  .logo-mark { transition: transform .5s var(--ease), box-shadow .5s; }
+
+  /* hero */
+  .pill:hover { transform: translateY(-3px); border-color: rgba(34, 211, 238, .45); color: var(--text); }
+  .stat:hover { transform: translateY(-6px); }
+  .stat:hover::after { transform: scaleX(1); }
+  .stat:hover b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .stat:hover > span { color: var(--muted); letter-spacing: .14em; }
+  .socials a:hover svg { transform: rotate(-10deg) scale(1.18); }
+  .scroll-cue:hover .mouse { border-color: var(--cyan); }
+  .hero-role:hover .rotator { text-shadow: 0 0 18px rgba(34, 211, 238, .6); }
+
+  /* marquee */
+  .marquee:hover .marquee-track { animation-play-state: paused; }
+  .marquee span:hover { color: var(--cyan); -webkit-text-stroke: 0; transform: translateY(-6px) skewX(-8deg); text-shadow: 0 0 30px rgba(34, 211, 238, .5); }
+  .marquee:hover i { animation: spin 2.4s linear infinite; display: inline-block; }
+
+  /* headings — words lift individually */
+  :is(.h2, .statement, .mega) .word:hover { transform: translateY(-.1em) rotate(-2deg); }
+  :is(.h2, .statement, .mega) > .word:hover > span { color: var(--cyan); }
+  .eyebrow:hover span { background: var(--cyan); color: #04050a; transform: rotate(-6deg); }
+
+  /* about */
+  .about-text:hover b { color: var(--cyan); }
+  .core:hover b { transform: translateX(8px); }
+  .core:hover span { letter-spacing: .32em; }
+  .core:hover { border-color: rgba(34, 211, 238, .3); }
+  .focus li:hover { padding-left: 30px; color: var(--text); }
+  .focus li:hover::before { transform: scaleX(1); }
+  .focus li:hover::after { opacity: 1; transform: translate(0, -50%); }
+  .focus li:hover span { color: var(--cyan); transform: translateX(-4px); }
+  .focus li { transition: padding .45s var(--ease), color .3s; }
+
+  /* skills */
+  .cat:hover { transform: translateY(-6px); border-color: rgba(34, 211, 238, .3); box-shadow: 0 24px 50px -30px rgba(34, 211, 238, .45); }
+  .cat:hover h3 span { color: var(--violet); }
+  .chip:hover { color: #04050a; background: var(--cyan); border-color: var(--cyan); transform: translateY(-3px); }
+
+  /* experience */
+  .job:hover .tl-node { transform: scale(1.25); box-shadow: 0 0 0 10px rgba(34, 211, 238, .12), 0 0 34px var(--cyan); }
+  .job-list li:hover { color: var(--text); transform: translateX(8px); }
+  .job-list li:hover::before { transform: rotate(225deg) scale(1.35); box-shadow: 0 0 12px var(--cyan); }
+  .job-list li:hover b { color: var(--cyan); }
+  .job-stack span:hover, .tags li:hover { transform: translateY(-3px); color: var(--text); border-color: rgba(34, 211, 238, .5); background: rgba(34, 211, 238, .08); }
+  .achieve:hover .big { transform: translateX(6px) scale(1.04); }
+  .achieve:hover .big i { color: var(--cyan); }
+  .achieve:hover { border-color: rgba(167, 139, 250, .3); }
+
+  /* projects */
+  .proj:hover .proj-viz { transform: translateY(-8px); border-color: rgba(34, 211, 238, .3); box-shadow: 0 34px 70px -34px rgba(34, 211, 238, .45); }
+  .proj:hover h3 { transform: translateX(6px); }
+  .proj:hover .proj-no { transform: rotate(-8deg) scale(1.12); }
+  .tier span:hover { transform: scale(1.1); box-shadow: 0 0 16px currentColor; }
+  .pipeline li:hover { transform: translateY(-4px); color: var(--text); border-color: var(--violet); }
+  .kpis div:hover, .backend div:hover, .node:hover { transform: translateY(-4px); border-color: rgba(34, 211, 238, .45); background: rgba(34, 211, 238, .06); }
+  .ws span:hover, .flow span:hover { transform: translateY(-3px); color: var(--text); border-color: var(--cyan); }
+  .pod-row b { transition: transform .35s var(--ease), filter .3s; }
+  .pod-row b:hover { transform: scaleY(1.25); filter: brightness(1.6); }
+  .code .ln:hover { background: rgba(34, 211, 238, .07); border-left-color: var(--cyan); }
+  .chart:hover .line { animation-duration: 1.2s; }
+
+  /* certifications */
+  .cert:hover .code-badge { background: var(--grad); color: #04050a; border-color: transparent; transform: rotate(-4deg); }
+  .cert:hover .issuer { transform: translateY(-2px); box-shadow: 0 0 18px -2px currentColor; }
+  .cert:hover .tags li { transform: translateY(-3px); border-color: rgba(167, 139, 250, .4); }
+  .cert:hover .tags li:nth-child(2) { transition-delay: .05s; }
+  .cert:hover .tags li:nth-child(3) { transition-delay: .1s; }
+  .cert:hover .tags li:nth-child(4) { transition-delay: .15s; }
+  .filters button:not(.active):hover { transform: translateY(-3px); border-color: var(--cyan); }
+
+  /* education */
+  .edu-stats div:hover { background: rgba(34, 211, 238, .08); }
+  .edu-stats div:hover small { color: var(--cyan); letter-spacing: .2em; }
+  .edu:hover h3 { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* contact */
+  .contact-links a:hover { color: #04050a; border-color: transparent; }
+  .contact-links a:hover::before { transform: translateY(0); }
+  .email-copy:hover b { letter-spacing: -.005em; color: var(--cyan); }
+  .email-copy:hover i { transform: translateX(6px); }
+  .form label:hover input, .form label:hover textarea { border-color: rgba(160, 172, 255, .4); }
+  .form label:focus-within > span { color: var(--cyan); }
+  .footer a:hover { letter-spacing: .06em; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
   html { scroll-behavior: auto; }
