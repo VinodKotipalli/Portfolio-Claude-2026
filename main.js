@@ -1,0 +1,890 @@
+/* =========================================================
+   Saivinod Kotipalli — 3D Portfolio
+   Three.js particle universe + GSAP scroll choreography
+   ========================================================= */
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const $ = (s, c = document) => c.querySelector(s);
+const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+
+const TOUCH = matchMedia('(hover: none), (pointer: coarse)').matches;
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mobile = () => innerWidth < 900;
+const gsap = window.gsap;
+const ST = window.ScrollTrigger;
+if (gsap && ST) gsap.registerPlugin(ST);
+
+document.body.classList.add('loading');
+
+/* =========================================================
+   1. LOADER
+   ========================================================= */
+const loaderLines = [
+  '<span class="p">$</span> terraform init',
+  '<span class="g">✓</span> Initializing provider <span class="v">hashicorp/aws</span>',
+  '<span class="p">$</span> terraform plan -out=portfolio.tfplan',
+  'Plan: <span class="g">12 to add</span>, 0 to change, 0 to destroy.',
+  '<span class="p">$</span> terraform apply portfolio.tfplan',
+  'module.eks · module.observability · module.cicd …',
+  '<span class="g">Apply complete!</span> Resources: 12 added.',
+];
+function runLoader() {
+  return new Promise((resolve) => {
+    const term = $('#ldTerm'), bar = $('#ldBar'), pct = $('#ldPct');
+    if (!term) return resolve();
+    const step = REDUCED ? 60 : 230;
+    let i = 0;
+    const tick = () => {
+      if (i < loaderLines.length) {
+        const d = document.createElement('div');
+        d.innerHTML = loaderLines[i];
+        term.appendChild(d);
+        i++;
+        const p = Math.round((i / loaderLines.length) * 100);
+        bar.style.width = p + '%';
+        pct.textContent = p + '%';
+        setTimeout(tick, step + Math.random() * 90);
+      } else setTimeout(resolve, 280);
+    };
+    tick();
+  });
+}
+
+/* =========================================================
+   2. WEBGL SCENE
+   ========================================================= */
+const canvas = $('#webgl');
+let renderer = null;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
+} catch (e) { console.warn('WebGL unavailable', e); }
+
+const COUNT = mobile() ? 5200 : 11000;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 0, 10);
+
+const world = new THREE.Group();   // moved per section
+scene.add(world);
+
+/* ---------- Shape generators (all return Float32Array COUNT*3) ---------- */
+const rand = (a = -1, b = 1) => a + Math.random() * (b - a);
+function tiltX(arr, ang) {
+  const c = Math.cos(ang), s = Math.sin(ang);
+  for (let i = 0; i < arr.length; i += 3) { const y = arr[i + 1], z = arr[i + 2]; arr[i + 1] = y * c - z * s; arr[i + 2] = y * s + z * c; }
+  return arr;
+}
+const SHAPES = {
+  sphere() {
+    const a = new Float32Array(COUNT * 3), R = 2.35;
+    for (let i = 0; i < COUNT; i++) {
+      const k = i + 0.5, phi = Math.acos(1 - 2 * k / COUNT), th = Math.PI * (1 + Math.sqrt(5)) * k;
+      const r = Math.random() < 0.82 ? R : R * (0.35 + Math.random() * 0.55);
+      a[i * 3] = r * Math.cos(th) * Math.sin(phi); a[i * 3 + 1] = r * Math.sin(th) * Math.sin(phi); a[i * 3 + 2] = r * Math.cos(phi);
+    }
+    return a;
+  },
+  cloud() { // cumulus cloud from union of spheres — fitting for a cloud engineer
+    const blobs = [[-1.6, -0.3, 0, 1.0], [-0.55, 0.35, 0.1, 1.35], [0.8, 0.15, -0.1, 1.2], [1.85, -0.35, 0, 0.9], [0.1, -0.55, 0.4, 1.0], [-0.2, 0.9, -0.3, 0.9]];
+    const a = new Float32Array(COUNT * 3);
+    let i = 0, guard = 0;
+    while (i < COUNT && guard++ < COUNT * 40) {
+      const b = blobs[(Math.random() * blobs.length) | 0];
+      const u = rand(-1, 1), t = Math.random() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+      const x = b[0] + b[3] * s * Math.cos(t), y = b[1] + b[3] * u, z = b[2] + b[3] * s * Math.sin(t);
+      let inside = false;
+      for (const o of blobs) { if (o !== b && (x - o[0]) ** 2 + (y - o[1]) ** 2 + (z - o[2]) ** 2 < (o[3] * 0.98) ** 2) { inside = true; break; } }
+      if (inside && Math.random() > 0.04) continue;
+      a[i * 3] = x; a[i * 3 + 1] = y * 1.05; a[i * 3 + 2] = z; i++;
+    }
+    for (; i < COUNT; i++) { a[i * 3] = rand(-2, 2); a[i * 3 + 1] = rand(-1, 1); a[i * 3 + 2] = rand(-1, 1); }
+    return a;
+  },
+  lattice() { // 3×3×3 rack of cube wireframes — infrastructure grid
+    const a = new Float32Array(COUNT * 3), S = 1.32, h = 0.42;
+    for (let i = 0; i < COUNT; i++) {
+      const c = [((Math.random() * 3) | 0) - 1, ((Math.random() * 3) | 0) - 1, ((Math.random() * 3) | 0) - 1].map(v => v * S);
+      const axis = (Math.random() * 3) | 0, p = [Math.random() < .5 ? -h : h, Math.random() < .5 ? -h : h, Math.random() < .5 ? -h : h];
+      p[axis] = rand(-h, h);
+      if (Math.random() < 0.08) { // inter-node "network links"
+        const ax = (Math.random() * 3) | 0; p[0] = p[1] = p[2] = 0; p[ax] = rand(0, S);
+      }
+      a[i * 3] = c[0] + p[0]; a[i * 3 + 1] = c[1] + p[1]; a[i * 3 + 2] = c[2] + p[2];
+    }
+    return a;
+  },
+  helix() { // double helix — a pipeline / career timeline
+    const a = new Float32Array(COUNT * 3), L = 7.5, R = 1.05, turns = 3.2;
+    for (let i = 0; i < COUNT; i++) {
+      const kind = Math.random();
+      let u = Math.random(), x, y, z;
+      if (kind < 0.8) {
+        const ang = u * Math.PI * 2 * turns + (kind < 0.4 ? 0 : Math.PI), r = R + rand(-0.06, 0.06);
+        x = (u - 0.5) * L; y = Math.cos(ang) * r; z = Math.sin(ang) * r;
+      } else {
+        u = Math.round(u * 46) / 46;
+        const ang = u * Math.PI * 2 * turns, t = rand(-1, 1);
+        x = (u - 0.5) * L; y = Math.cos(ang) * R * t; z = Math.sin(ang) * R * t;
+      }
+      a[i * 3] = x; a[i * 3 + 1] = y; a[i * 3 + 2] = z;
+    }
+    return tiltX(a, 0.35);
+  },
+  knot() {
+    const a = new Float32Array(COUNT * 3), p = 2, q = 3, R = 1.25;
+    for (let i = 0; i < COUNT; i++) {
+      const u = Math.random() * Math.PI * 2 * p, qu = (q / p) * u, cs = Math.cos(qu);
+      const r = 0.28 * Math.sqrt(Math.random());
+      const t = Math.random() * Math.PI * 2, ph = Math.acos(rand(-1, 1));
+      a[i * 3] = R * (2 + cs) * 0.5 * Math.cos(u) + r * Math.sin(ph) * Math.cos(t);
+      a[i * 3 + 1] = R * (2 + cs) * 0.5 * Math.sin(u) + r * Math.sin(ph) * Math.sin(t);
+      a[i * 3 + 2] = R * Math.sin(qu) * 0.5 + r * Math.cos(ph);
+    }
+    return a;
+  },
+  rings() { // gyroscope of three tilted rings + core
+    const a = new Float32Array(COUNT * 3);
+    const rots = [[0, 0], [1.1, 0.4], [-0.9, 1.2]];
+    for (let i = 0; i < COUNT; i++) {
+      let x, y, z;
+      if (Math.random() < 0.12) { const R = 0.7 * Math.cbrt(Math.random()), u = rand(-1, 1), t = Math.random() * 6.283, s = Math.sqrt(1 - u * u); x = R * s * Math.cos(t); y = R * u; z = R * s * Math.sin(t); }
+      else {
+        const k = (Math.random() * 3) | 0, R = 2.0 + k * 0.45 + rand(-0.05, 0.05), t = Math.random() * 6.283;
+        x = Math.cos(t) * R; y = rand(-0.04, 0.04); z = Math.sin(t) * R;
+        const [rx, rz] = rots[k];
+        let c = Math.cos(rx), s = Math.sin(rx); [y, z] = [y * c - z * s, y * s + z * c];
+        c = Math.cos(rz); s = Math.sin(rz); [x, y] = [x * c - y * s, x * s + y * c];
+      }
+      a[i * 3] = x; a[i * 3 + 1] = y; a[i * 3 + 2] = z;
+    }
+    return a;
+  },
+  galaxy() {
+    const a = new Float32Array(COUNT * 3), arms = 4;
+    for (let i = 0; i < COUNT; i++) {
+      const r = Math.pow(Math.random(), 0.75) * 3.4, br = ((i % arms) / arms) * Math.PI * 2, sp = r * 1.15;
+      const rr = () => Math.pow(Math.random(), 3) * (Math.random() < .5 ? 1 : -1) * 0.45 * (1 + r * 0.2);
+      a[i * 3] = Math.cos(br + sp) * r + rr(); a[i * 3 + 1] = rr() * 0.5; a[i * 3 + 2] = Math.sin(br + sp) * r + rr();
+    }
+    return tiltX(a, 1.0);
+  },
+  wave() {
+    const a = new Float32Array(COUNT * 3), side = Math.ceil(Math.sqrt(COUNT)), W = 11;
+    for (let i = 0; i < COUNT; i++) {
+      const gx = (i % side) / side - 0.5, gz = Math.floor(i / side) / side - 0.5;
+      const x = gx * W, z = gz * W;
+      a[i * 3] = x; a[i * 3 + 1] = Math.sin(x * 0.9) * 0.35 + Math.cos(z * 1.1) * 0.35; a[i * 3 + 2] = z;
+    }
+    return tiltX(a, 0.42);
+  },
+};
+const shapeCache = {};
+const getShape = (n) => (shapeCache[n] ||= SHAPES[n]());
+
+/* ---------- Particle system ---------- */
+const pGeo = new THREE.BufferGeometry();
+const start = getShape('sphere');
+const aRand = new Float32Array(COUNT);
+for (let i = 0; i < COUNT; i++) aRand[i] = Math.random();
+pGeo.setAttribute('position', new THREE.BufferAttribute(start.slice(), 3));
+pGeo.setAttribute('aFrom', new THREE.BufferAttribute(start.slice(), 3));
+pGeo.setAttribute('aTo', new THREE.BufferAttribute(start.slice(), 3));
+pGeo.setAttribute('aRand', new THREE.BufferAttribute(aRand, 1));
+
+const pMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: {
+    uTime: { value: 0 }, uProgress: { value: 1 }, uSize: { value: mobile() ? 30 : 34 },
+    uPR: { value: 1 }, uMouse: { value: new THREE.Vector3(99, 99, 99) }, uMouseK: { value: 0 },
+    uOpacity: { value: 1 },
+    uColA: { value: new THREE.Color('#22d3ee') }, uColB: { value: new THREE.Color('#8b7cf8') }, uColC: { value: new THREE.Color('#ff9f1c') },
+  },
+  vertexShader: /* glsl */`
+    uniform float uTime, uProgress, uSize, uPR, uMouseK;
+    uniform vec3 uMouse;
+    attribute vec3 aFrom; attribute vec3 aTo; attribute float aRand;
+    varying float vRand; varying float vAlpha;
+    void main(){
+      float t = smoothstep(aRand * 0.35, aRand * 0.35 + 0.65, uProgress);
+      vec3 pos = mix(aFrom, aTo, t);
+      float mid = sin(t * 3.14159);
+      pos += normalize(pos + 0.0001) * mid * 0.9 * (aRand - 0.3);
+      pos += vec3(sin(uTime * 0.7 + aRand * 31.0), cos(uTime * 0.6 + aRand * 17.0), sin(uTime * 0.5 + aRand * 11.0)) * 0.035;
+      vec3 d = pos - uMouse;
+      float dist = length(d);
+      pos += normalize(d + 0.0001) * smoothstep(1.5, 0.0, dist) * 0.75 * uMouseK;
+      vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = uSize * (0.35 + aRand * 0.95) * uPR / -mv.z;
+      vRand = aRand;
+      vAlpha = smoothstep(22.0, 5.0, -mv.z) * (0.55 + 0.45 * smoothstep(1.5, 0.0, dist) * uMouseK + 0.45);
+    }`,
+  fragmentShader: /* glsl */`
+    uniform vec3 uColA, uColB, uColC; uniform float uOpacity;
+    varying float vRand; varying float vAlpha;
+    void main(){
+      vec2 c = gl_PointCoord - 0.5;
+      float d = length(c);
+      if (d > 0.5) discard;
+      float a = pow(1.0 - d * 2.0, 2.0);
+      vec3 col = mix(uColA, uColB, smoothstep(0.15, 0.85, vRand));
+      col = mix(col, uColC, step(0.975, vRand));
+      gl_FragColor = vec4(col, a * vAlpha * uOpacity * 0.85);
+    }`,
+});
+const points = new THREE.Points(pGeo, pMat);
+points.frustumCulled = false;
+world.add(points);
+
+/* ---------- Starfield ---------- */
+function dotTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const DOT = dotTexture();
+const STARS = mobile() ? 700 : 1600;
+const sGeo = new THREE.BufferGeometry(), sPos = new Float32Array(STARS * 3);
+for (let i = 0; i < STARS; i++) {
+  const r = 14 + Math.random() * 26, u = rand(-1, 1), t = Math.random() * 6.283, s = Math.sqrt(1 - u * u);
+  sPos[i * 3] = r * s * Math.cos(t); sPos[i * 3 + 1] = r * u; sPos[i * 3 + 2] = r * s * Math.sin(t) - 6;
+}
+sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+const stars = new THREE.Points(sGeo, new THREE.PointsMaterial({ size: 0.12, map: DOT, transparent: true, depthWrite: false, opacity: .7, color: '#b8c4ff', blending: THREE.AdditiveBlending }));
+scene.add(stars);
+
+/* ---------- Orbiting AWS service nodes (hero) ---------- */
+const SERVICES = [
+  ['ROUTE 53', 'DNS routing & health checks for global traffic'],
+  ['CLOUDFRONT', 'Edge CDN caching in front of the ALB'],
+  ['ALB', 'Application Load Balancer across two AZs'],
+  ['EKS', 'Managed Kubernetes — Helm, HPA & IRSA'],
+  ['EC2 · ASG', 'Auto Scaling app tier in private subnets'],
+  ['RDS', 'PostgreSQL Multi-AZ, KMS-encrypted'],
+  ['S3', 'Terraform remote state, versioned & SSE-KMS'],
+  ['CLOUDWATCH', 'Logs, metrics & alarms across the estate'],
+  ['PROMETHEUS', 'Scrape jobs, recording & alerting rules'],
+  ['GRAFANA', 'PromQL dashboards for infra & app health'],
+  ['IAM', 'Least-privilege roles, OIDC for CI/CD'],
+  ['ECR', 'Container registry with image scanning'],
+  ['TERRAFORM', 'Reusable modules — 80% faster provisioning'],
+  ['JENKINS', 'CI/CD — releases from weekly to daily'],
+  ['DOCKER', 'Multi-stage builds for microservices'],
+  ['ALERTMANAGER', 'Slack & email routing, deduplicated alerts'],
+];
+function labelTexture(text) {
+  const dpr = 2, font = `600 ${22 * dpr}px JetBrains Mono, monospace`;
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  g.font = font;
+  const w = Math.ceil(g.measureText(text).width) + 44 * dpr, h = 44 * dpr;
+  c.width = w; c.height = h;
+  g.font = font;
+  const r = h / 2;
+  g.beginPath(); g.moveTo(r, 1); g.arcTo(w - 1, 1, w - 1, h - 1, r - 1); g.arcTo(w - 1, h - 1, 1, h - 1, r - 1); g.arcTo(1, h - 1, 1, 1, r - 1); g.arcTo(1, 1, w - 1, 1, r - 1); g.closePath();
+  g.fillStyle = 'rgba(8,12,26,0.82)'; g.fill();
+  g.lineWidth = 2 * dpr; g.strokeStyle = 'rgba(34,211,238,0.55)'; g.stroke();
+  g.fillStyle = '#22d3ee'; g.beginPath(); g.arc(17 * dpr, h / 2, 4 * dpr, 0, 6.283); g.fill();
+  g.fillStyle = '#e9edf9'; g.textBaseline = 'middle'; g.fillText(text, 28 * dpr, h / 2 + 1);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return { tex: t, aspect: w / h };
+}
+const orbit = new THREE.Group();
+world.add(orbit);
+const RINGS = [
+  { r: 3.35, tilt: [1.25, 0.15], speed: 0.10 },
+  { r: 3.9, tilt: [1.75, -0.45], speed: -0.075 },
+  { r: 4.45, tilt: [1.05, 0.65], speed: 0.06 },
+];
+const ringGroups = RINGS.map((cfg) => {
+  const g = new THREE.Group();
+  g.rotation.set(cfg.tilt[0], cfg.tilt[1], 0);
+  const pts = [];
+  for (let i = 0; i <= 128; i++) { const t = (i / 128) * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(t) * cfg.r, Math.sin(t) * cfg.r, 0)); }
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#7c8cff', transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
+  g.add(line);
+  orbit.add(g); g.updateMatrix();
+  return g;
+});
+const nodes = SERVICES.map(([name, desc], i) => {
+  const { tex, aspect } = labelTexture(name);
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, color: new THREE.Color(0.62, 0.66, 0.74) });
+  const sp = new THREE.Sprite(mat);
+  const hgt = 0.24;
+  sp.scale.set(hgt * aspect, hgt, 1);
+  sp.userData = { name, desc, ring: i % 3, angle: (i / SERVICES.length) * Math.PI * 2 * 3 + i * 0.4, base: new THREE.Vector2(hgt * aspect, hgt), hover: 0 };
+  sp.renderOrder = 10;
+  ringGroups[i % 3].add(sp);
+  return sp;
+});
+// connection lines core → node
+const linkPos = new Float32Array(nodes.length * 6);
+const linkGeo = new THREE.BufferGeometry();
+linkGeo.setAttribute('position', new THREE.BufferAttribute(linkPos, 3));
+const linkMat = new THREE.LineBasicMaterial({ color: '#22d3ee', transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false });
+orbit.add(new THREE.LineSegments(linkGeo, linkMat));
+// data packets travelling along links
+const PACKETS = 40;
+const pkGeo = new THREE.BufferGeometry(), pkPos = new Float32Array(PACKETS * 3);
+pkGeo.setAttribute('position', new THREE.BufferAttribute(pkPos, 3));
+const pkData = Array.from({ length: PACKETS }, () => ({ node: (Math.random() * nodes.length) | 0, t: Math.random(), v: 0.25 + Math.random() * 0.5, dir: Math.random() < 0.5 ? 1 : -1 }));
+const pkMat = new THREE.PointsMaterial({ size: 0.14, map: DOT, color: '#ffb347', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+orbit.add(new THREE.Points(pkGeo, pkMat));
+const nodeWorld = nodes.map(() => new THREE.Vector3());
+
+/* ---------- Post-processing ---------- */
+let composer = null, bloom = null;
+function setupRenderer() {
+  if (!renderer) return;
+  const pr = Math.min(devicePixelRatio, mobile() ? 1.5 : 1.75);
+  renderer.setPixelRatio(pr);
+  renderer.setSize(innerWidth, innerHeight, false);
+  pMat.uniforms.uPR.value = pr;
+  camera.aspect = innerWidth / innerHeight;
+  camera.position.z = innerWidth < 700 ? 13 : 10;
+  camera.updateProjectionMatrix();
+  if (composer) { composer.setPixelRatio(pr); composer.setSize(innerWidth, innerHeight); }
+}
+if (renderer) {
+  renderer.setClearColor(0x000000, 0);
+  setupRenderer();
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), mobile() ? 0.7 : 0.95, 0.55, 0.12);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  setupRenderer();
+}
+
+/* ---------- Morphing between shapes ---------- */
+const morph = { v: 1 };
+let currentShape = 'sphere';
+function morphTo(name) {
+  if (!SHAPES[name] || name === currentShape) return;
+  currentShape = name;
+  const from = pGeo.attributes.aFrom.array, to = pGeo.attributes.aTo.array, p = morph.v;
+  for (let i = 0; i < COUNT; i++) {
+    const t = smooth(aRand[i] * 0.35, aRand[i] * 0.35 + 0.65, p);
+    const j = i * 3;
+    from[j] += (to[j] - from[j]) * t; from[j + 1] += (to[j + 1] - from[j + 1]) * t; from[j + 2] += (to[j + 2] - from[j + 2]) * t;
+  }
+  to.set(getShape(name));
+  pGeo.attributes.aFrom.needsUpdate = true;
+  pGeo.attributes.aTo.needsUpdate = true;
+  morph.v = 0;
+  if (gsap && !REDUCED) { gsap.killTweensOf(morph); gsap.to(morph, { v: 1, duration: 2.4, ease: 'power2.inOut' }); }
+  else morph.v = 1;
+}
+// target transform of the particle world, driven by active section
+const target = { x: 2.35, y: 0.1, s: 1 };
+const state = { x: 2.35, y: 0.1, s: 1, heroFade: 1, spin: 0 };
+
+/* ---------- Pointer + raycasting ---------- */
+const pointer = new THREE.Vector2(0, 0), pointerSmooth = new THREE.Vector2(0, 0);
+let pointerActive = false;
+const ray = new THREE.Raycaster();
+const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+const hitPt = new THREE.Vector3();
+const tip = $('#node-tip');
+let hovered = null;
+addEventListener('pointermove', (e) => {
+  pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  pointerActive = true;
+  if (tip) { tip.style.transform = `translate(${e.clientX + 18}px, ${e.clientY + 18}px)`; }
+}, { passive: true });
+document.addEventListener('pointerleave', () => { pointerActive = false; });
+
+/* ---------- Render loop ---------- */
+const clock = new THREE.Clock();
+let scrollVel = 0, lastScroll = scrollY;
+const tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3();
+function render() {
+  requestAnimationFrame(render);
+  if (!renderer || document.hidden || !innerWidth || !innerHeight) return;
+  if (canvas.width === 0) setupRenderer();
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+
+  // scroll velocity
+  const sv = scrollY - lastScroll; lastScroll = scrollY;
+  scrollVel = lerp(scrollVel, clamp(sv, -80, 80), 0.1);
+
+  // smooth targets
+  const k = 1 - Math.pow(0.0016, dt);
+  state.x = lerp(state.x, target.x, k * 0.9);
+  state.y = lerp(state.y, target.y, k * 0.9);
+  state.s = lerp(state.s, target.s, k * 0.9);
+  world.position.set(state.x, state.y, 0);
+  world.scale.setScalar(state.s);
+
+  pointerSmooth.lerp(pointer, 0.06);
+  camera.position.x = pointerSmooth.x * 0.7;
+  camera.position.y = pointerSmooth.y * 0.45;
+  camera.lookAt(0, 0, 0);
+
+  state.spin += dt * (0.09 + Math.abs(scrollVel) * 0.004);
+  points.rotation.y = state.spin;
+  points.rotation.x = Math.sin(t * 0.15) * 0.15 + scrollVel * 0.0015;
+  stars.rotation.y = t * 0.008;
+  stars.rotation.x = scrollY * 0.00005;
+
+  // uniforms
+  pMat.uniforms.uTime.value = t;
+  pMat.uniforms.uProgress.value = morph.v;
+  pMat.uniforms.uOpacity.value = lerp(pMat.uniforms.uOpacity.value, mobile() && scrollY > innerHeight * 0.6 ? 0.55 : 1, 0.05);
+
+  // mouse → local particle space
+  ray.setFromCamera(pointer, camera);
+  if (pointerActive && !TOUCH && ray.ray.intersectPlane(plane, hitPt)) {
+    tmpL.copy(hitPt); points.worldToLocal(tmpL);
+    pMat.uniforms.uMouse.value.copy(tmpL);
+    pMat.uniforms.uMouseK.value = lerp(pMat.uniforms.uMouseK.value, 1, 0.08);
+  } else pMat.uniforms.uMouseK.value = lerp(pMat.uniforms.uMouseK.value, 0, 0.08);
+
+  // hero orbit
+  const fade = state.heroFade = lerp(state.heroFade, clamp(1 - scrollY / (innerHeight * 0.7), 0, 1), 0.12);
+  orbit.visible = fade > 0.01;
+  if (orbit.visible) {
+    orbit.rotation.y = Math.sin(t * 0.1) * 0.2;
+    orbit.scale.setScalar(0.85 + fade * 0.15);
+    nodes.forEach((n, i) => {
+      const u = n.userData, cfg = RINGS[u.ring];
+      if (hovered !== n) u.angle += dt * cfg.speed;
+      n.position.set(Math.cos(u.angle) * cfg.r, Math.sin(u.angle) * cfg.r, 0);
+      u.hover = lerp(u.hover, hovered === n ? 1 : 0, 0.15);
+      const sc = 1 + u.hover * 0.35;
+      n.scale.set(u.base.x * sc, u.base.y * sc, 1);
+      n.material.opacity = fade * (0.75 + u.hover * 0.25);
+      // link endpoints in orbit space
+      tmpV.copy(n.position).applyMatrix4(ringGroups[u.ring].matrix);
+      nodeWorld[i].copy(tmpV);
+      linkPos.set([0, 0, 0, tmpV.x, tmpV.y, tmpV.z], i * 6);
+    });
+    linkGeo.attributes.position.needsUpdate = true;
+    linkMat.opacity = 0.13 * fade;
+    ringGroups.forEach(g => (g.children[0].material.opacity = 0.16 * fade));
+    pkData.forEach((p, i) => {
+      p.t += dt * p.v * 0.5;
+      if (p.t > 1) { p.t = 0; p.node = (Math.random() * nodes.length) | 0; p.dir = Math.random() < 0.5 ? 1 : -1; }
+      const tt = p.dir > 0 ? p.t : 1 - p.t, e = nodeWorld[p.node];
+      pkPos[i * 3] = e.x * tt; pkPos[i * 3 + 1] = e.y * tt; pkPos[i * 3 + 2] = e.z * tt;
+    });
+    pkGeo.attributes.position.needsUpdate = true;
+    pkMat.opacity = fade;
+
+    // hover detection on nodes
+    if (!TOUCH && pointerActive && fade > 0.5) {
+      const hits = ray.intersectObjects(nodes, false);
+      const h = hits.length ? hits[0].object : null;
+      if (h !== hovered) {
+        hovered = h;
+        document.body.classList.toggle('node-hover', !!h);
+        if (h && tip) { tip.querySelector('strong').textContent = h.userData.name; tip.querySelector('span').textContent = h.userData.desc; }
+        tip && tip.classList.toggle('show', !!h);
+      }
+    } else if (hovered) { hovered = null; tip && tip.classList.remove('show'); }
+  }
+
+  if (composer) composer.render(); else renderer.render(scene, camera);
+}
+
+/* =========================================================
+   3. UI — cursor, magnetic, tilt, nav
+   ========================================================= */
+function initCursor() {
+  if (TOUCH) return;
+  const cur = $('.cursor'), dot = $('.cursor-dot'), ring = $('.cursor-ring'), label = $('.cursor-label');
+  let x = innerWidth / 2, y = innerHeight / 2, rx = x, ry = y;
+  addEventListener('pointermove', (e) => { x = e.clientX; y = e.clientY; }, { passive: true });
+  (function loop() {
+    rx = lerp(rx, x, 0.18); ry = lerp(ry, y, 0.18);
+    dot.style.transform = `translate(${x}px, ${y}px)`;
+    ring.style.transform = `translate(${rx}px, ${ry}px)`;
+    requestAnimationFrame(loop);
+  })();
+  document.addEventListener('pointerover', (e) => {
+    const lab = e.target.closest('[data-cursor]');
+    const hov = e.target.closest('a, button, input, textarea, label, [data-tilt]');
+    cur.classList.toggle('label', !!lab);
+    label.textContent = lab ? lab.dataset.cursor : '';
+    cur.classList.toggle('hover', !!hov && !lab);
+  });
+  document.addEventListener('mouseleave', () => cur.classList.add('hidden'));
+  document.addEventListener('mouseenter', () => cur.classList.remove('hidden'));
+}
+
+function initMagnetic() {
+  if (TOUCH || REDUCED) return;
+  $$('[data-magnetic]').forEach((el) => {
+    el.addEventListener('pointermove', (e) => {
+      const r = el.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      el.style.transform = `translate(${dx * 0.25}px, ${dy * 0.3}px)`;
+    });
+    el.addEventListener('pointerleave', () => { el.style.transform = ''; });
+  });
+}
+
+function initTilt() {
+  // glow-follow on every glass panel
+  $$('.glass').forEach((el) => {
+    el.addEventListener('pointermove', (e) => {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      el.style.setProperty('--my', `${e.clientY - r.top}px`);
+    }, { passive: true });
+  });
+  if (TOUCH || REDUCED) return;
+  $$('[data-tilt]').forEach((el) => {
+    el.addEventListener('pointermove', (e) => {
+      const r = el.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
+      el.style.transition = 'transform .12s linear';
+      el.style.transform = `perspective(900px) rotateX(${-py * 8}deg) rotateY(${px * 10}deg) translateZ(0)`;
+    });
+    el.addEventListener('pointerleave', () => { el.style.transition = ''; el.style.transform = ''; });
+  });
+}
+
+function initNav() {
+  const nav = $('.nav'), bar = $('.progress span');
+  const onScroll = () => {
+    nav.classList.toggle('scrolled', scrollY > 40);
+    const max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+  };
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+  const btn = $('.menu-btn'), menu = $('.mobile-menu');
+  const close = () => { document.body.classList.remove('menu-open'); btn.setAttribute('aria-expanded', 'false'); menu.setAttribute('aria-hidden', 'true'); };
+  btn.addEventListener('click', () => {
+    const open = document.body.classList.toggle('menu-open');
+    btn.setAttribute('aria-expanded', String(open)); menu.setAttribute('aria-hidden', String(!open));
+  });
+  $$('a', menu).forEach(a => a.addEventListener('click', close));
+
+  // section dots
+  const dots = $('.dots');
+  $$('main > .section').forEach((s) => {
+    const a = document.createElement('a'); a.href = '#' + s.id; a.setAttribute('aria-label', s.dataset.name);
+    a.innerHTML = `<span>${s.dataset.name}</span>`; dots.appendChild(a);
+  });
+
+  // clock
+  const clock = $('#clock');
+  const fmt = new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' });
+  const tick = () => { clock.textContent = 'IST ' + fmt.format(new Date()); };
+  tick(); setInterval(tick, 15000);
+}
+
+/* active section → scene + nav + HUD */
+const sections = $$('main > .section');
+function activate(sec) {
+  const i = sections.indexOf(sec);
+  morphTo(sec.dataset.shape);
+  const m = mobile();
+  target.x = m ? 0 : parseFloat(sec.dataset.x || 0);
+  target.y = m ? (sec.id === 'home' ? 1.6 : 0) : parseFloat(sec.dataset.y || 0);
+  target.s = (m ? 0.8 : 1) * parseFloat(sec.dataset.s || 1);
+  $('#secNo').textContent = String(i + 1).padStart(2, '0');
+  $('#secName').textContent = sec.dataset.name;
+  $$('.dots a').forEach((a, j) => a.classList.toggle('active', j === i));
+  $$('.nav-links a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + sec.id));
+}
+
+/* =========================================================
+   4. CONTENT INTERACTIONS
+   ========================================================= */
+function initRoles() {
+  const el = $('#roleText'); if (!el) return;
+  const roles = ['automated cloud platforms', 'Terraform infrastructure', 'Kubernetes on Amazon EKS', 'CI/CD that ships daily', 'observability with Grafana', 'secure AWS architectures'];
+  let r = 0, c = roles[0].length, del = true;
+  if (REDUCED) return;
+  const step = () => {
+    const word = roles[r];
+    if (del) { c--; if (c <= 0) { del = false; r = (r + 1) % roles.length; } }
+    else { c++; if (c >= roles[r].length) { del = true; el.textContent = roles[r]; return setTimeout(step, 2200); } }
+    el.textContent = (del ? word : roles[r]).slice(0, Math.max(c, 0));
+    setTimeout(step, del ? 28 : 55);
+  };
+  setTimeout(step, 3200);
+}
+
+function initTagSphere() {
+  const box = $('#tagsphere'); if (!box) return;
+  const tags = ['AWS', 'Terraform', 'Kubernetes', 'Amazon EKS', 'Docker', 'Helm', 'Prometheus', 'Grafana', 'Jenkins', 'GitHub Actions', 'Python', 'Java', 'Bash', 'EC2', 'S3', 'Lambda', 'RDS', 'ECR', 'Auto Scaling', 'SNS', 'CloudWatch', 'VPC', 'Route 53', 'ALB / NLB', 'NAT Gateway', 'CloudFront', 'Direct Connect', 'IAM', 'KMS', 'Secrets Manager', 'WAF', 'Shield', 'GuardDuty', 'Security Hub', 'CloudTrail', 'AWS Config', 'CloudFormation', 'Ansible', 'Dynatrace', 'Alertmanager', 'PromQL', 'Node Exporter', 'Git', 'GitLab', 'CodePipeline', 'MySQL', 'PostgreSQL', 'Linux', 'GitOps', 'SRE'];
+  const key = new Set(['AWS', 'Terraform', 'Kubernetes', 'Prometheus', 'Grafana', 'Jenkins', 'Docker', 'Amazon EKS']);
+  const n = tags.length;
+  const items = tags.map((t, i) => {
+    const s = document.createElement('span'); s.textContent = t; if (key.has(t)) s.classList.add('hl');
+    box.appendChild(s);
+    const k = i + 0.5, phi = Math.acos(1 - 2 * k / n), th = Math.PI * (1 + Math.sqrt(5)) * k;
+    return { el: s, x: Math.cos(th) * Math.sin(phi), y: Math.sin(th) * Math.sin(phi), z: Math.cos(phi), w: 0 };
+  });
+  let ax = 0.0018, ay = 0.0032, drag = false, lx = 0, ly = 0, visible = false, hover = false;
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(box);
+  box.addEventListener('pointerenter', () => (hover = true));
+  box.addEventListener('pointerleave', () => { hover = false; drag = false; });
+  box.addEventListener('pointerdown', (e) => { drag = true; lx = e.clientX; ly = e.clientY; });
+  addEventListener('pointerup', () => (drag = false));
+  box.addEventListener('pointermove', (e) => {
+    if (drag) { ay = (e.clientX - lx) * 0.0009; ax = -(e.clientY - ly) * 0.0009; lx = e.clientX; ly = e.clientY; }
+    else if (!TOUCH) { const r = box.getBoundingClientRect(); ay = ((e.clientX - r.left) / r.width - 0.5) * 0.012; ax = -((e.clientY - r.top) / r.height - 0.5) * 0.012; }
+  });
+  const loop = () => {
+    requestAnimationFrame(loop);
+    if (!visible) return;
+    const R = box.clientWidth * 0.4;
+    if (!hover && !drag) { ax = lerp(ax, 0.0016, 0.02); ay = lerp(ay, 0.0028, 0.02); }
+    const cx = Math.cos(ax), sx = Math.sin(ax), cy = Math.cos(ay), sy = Math.sin(ay);
+    for (const it of items) {
+      let { x, y, z } = it;
+      let y1 = y * cx - z * sx, z1 = y * sx + z * cx;
+      let x2 = x * cy + z1 * sy, z2 = -x * sy + z1 * cy;
+      it.x = x2; it.y = y1; it.z = z2;
+      const sc = 0.62 + (z2 + 1) * 0.3, op = 0.18 + (z2 + 1) * 0.41;
+      it.el.style.transform = `translate(-50%,-50%) translate3d(${x2 * R}px, ${y1 * R}px, 0) scale(${sc})`;
+      it.el.style.opacity = op.toFixed(2);
+      it.el.style.zIndex = String(Math.round((z2 + 1) * 100));
+    }
+  };
+  loop();
+}
+
+function initPipeline() {
+  const steps = $$('#pipeline li'), status = $('#pipeStatus'); if (!steps.length) return;
+  let i = -1, visible = false;
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.2 }).observe($('#pipeline'));
+  setInterval(() => {
+    if (!visible) return;
+    i++;
+    if (i > steps.length + 2) { i = -1; steps.forEach(s => s.className = ''); status.textContent = 'idle'; return; }
+    steps.forEach((s, j) => { s.className = j < i ? 'done' : j === i ? 'run' : ''; });
+    status.textContent = i < steps.length ? `running · ${steps[i].textContent.replace(/^\d+/, '').trim()}` : '✓ deployed · health check passed';
+  }, 750);
+}
+
+function initCerts() {
+  const btns = $$('.filters button'), cards = $$('.cert');
+  btns.forEach((b) => b.addEventListener('click', () => {
+    btns.forEach(x => x.classList.toggle('active', x === b));
+    const f = b.dataset.filter;
+    cards.forEach(c => c.classList.toggle('out', f !== 'all' && c.dataset.issuer !== f));
+  }));
+}
+
+function initContact() {
+  const email = 'saivinodkotipalli2003@gmail.com';
+  const copyBtn = $('.email-copy'), state = $('#copyState');
+  copyBtn.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(email); state.textContent = 'copied ✓'; }
+    catch { location.href = 'mailto:' + email; }
+    setTimeout(() => (state.textContent = 'copy ⧉'), 2000);
+  });
+  const form = $('#contactForm'), note = $('#formNote');
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    let ok = true;
+    $$('[required]', form).forEach((f) => {
+      const bad = f.type === 'checkbox' ? !f.checked : !f.value.trim() || (f.type === 'email' && !/^\S+@\S+\.\S+$/.test(f.value));
+      f.classList.toggle('invalid', bad); if (bad) ok = false;
+    });
+    if (!ok) { note.textContent = 'Please complete the required fields.'; note.className = 'form-note mono err'; return; }
+    const d = Object.fromEntries(new FormData(form));
+    const name = `${d.first} ${d.last || ''}`.trim();
+    const subject = `Opportunity Inquiry – ${name}`;
+    const body = `Hello Saivinod,\n\n${d.message}\n\nBest regards,\n${name}\n${d.email}`;
+    location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    note.textContent = 'Opening your email app…'; note.className = 'form-note mono okk';
+  });
+}
+
+/* =========================================================
+   5. GSAP SCROLL CHOREOGRAPHY
+   ========================================================= */
+function splitHero() {
+  $$('.hero-name .split').forEach((el) => {
+    el.innerHTML = [...el.textContent].map(ch => `<span class="char">${ch}</span>`).join('');
+  });
+}
+function splitWords() {
+  $$('[data-split]').forEach((el) => {
+    const walk = (node) => {
+      [...node.childNodes].forEach((ch) => {
+        if (ch.nodeType === 3) {
+          const frag = document.createDocumentFragment();
+          ch.textContent.split(/(\s+)/).forEach((w) => {
+            if (!w) return;
+            if (/^\s+$/.test(w)) { frag.appendChild(document.createTextNode(' ')); return; }
+            const o = document.createElement('span'); o.className = 'word';
+            const i = document.createElement('span'); i.textContent = w; o.appendChild(i); frag.appendChild(o);
+          });
+          ch.replaceWith(frag);
+        } else if (ch.nodeType === 1) walk(ch);
+      });
+    };
+    walk(el);
+  });
+}
+function countUp(el) {
+  const end = parseFloat(el.dataset.count), dec = parseInt(el.dataset.dec || '0', 10);
+  if (!gsap || REDUCED) { el.textContent = end.toFixed(dec); return; }
+  const o = { v: 0 };
+  gsap.to(o, { v: end, duration: 1.8, ease: 'power3.out', onUpdate: () => (el.textContent = o.v.toFixed(dec)) });
+}
+
+function setupScroll() {
+  if (!gsap || !ST) {
+    // graceful fallback: IntersectionObserver for sections + counters
+    const io = new IntersectionObserver((es) => es.forEach(e => e.isIntersecting && activate(e.target)), { rootMargin: '-45% 0px -45% 0px' });
+    sections.forEach(s => io.observe(s));
+    $$('[data-count]').forEach(countUp);
+    return;
+  }
+
+  // 1) Pinned horizontal projects (desktop) — created first so later triggers account for pin spacing
+  const mm = gsap.matchMedia();
+  mm.add('(min-width: 1024px) and (min-height: 700px)', () => {
+    const sec = $('#projects'), track = $('.proj-track'), cards = $$('.proj', track);
+    sec.classList.add('pinned');
+    const dist = () => Math.max(0, track.scrollWidth - innerWidth);
+    const tw = gsap.to(track, {
+      x: () => -dist(), ease: 'none',
+      scrollTrigger: {
+        trigger: sec, pin: true, scrub: 0.8, start: 'top top', end: () => '+=' + dist(), invalidateOnRefresh: true, anticipatePin: 1,
+        onUpdate: (self) => {
+          $('.pp-bar span').style.transform = `scaleX(${0.2 + self.progress * 0.8})`;
+          $('#projIdx').textContent = String(Math.min(cards.length, Math.floor(self.progress * cards.length) + 1)).padStart(2, '0');
+          state.spin += self.getVelocity() * 0.00002;
+        },
+      },
+    });
+    cards.forEach((c) => {
+      gsap.from(c.querySelectorAll('.proj-info > *, .proj-viz > *'), {
+        opacity: 0, y: 30, stagger: 0.05, duration: 0.8, ease: 'power3.out',
+        scrollTrigger: { trigger: c, containerAnimation: tw, start: 'left 85%', toggleActions: 'play none none reverse' },
+      });
+    });
+    return () => sec.classList.remove('pinned');
+  });
+
+  // 2) Section → 3D scene
+  sections.forEach((s) => ST.create({ trigger: s, start: 'top 55%', end: 'bottom 55%', onToggle: (self) => self.isActive && activate(s) }));
+
+  // 3) Word-split headings
+  $$('[data-split]').forEach((h) => {
+    gsap.from(h.querySelectorAll('.word > span'), { yPercent: 110, rotate: 4, duration: 1.1, ease: 'expo.out', stagger: 0.04, scrollTrigger: { trigger: h, start: 'top 85%' } });
+  });
+
+  // 4) Generic reveals
+  ST.batch('[data-reveal]', {
+    start: 'top 88%',
+    onEnter: (els) => gsap.fromTo(els, { opacity: 0, y: 50, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.1, ease: 'power3.out', stagger: 0.08, overwrite: true }),
+  });
+  gsap.set('[data-reveal]', { opacity: 0 });
+
+  // 5) Counters (outside hero; hero counters run after intro)
+  $$('[data-count]').forEach((el) => {
+    if (el.closest('.hero')) return;
+    ST.create({ trigger: el, start: 'top 90%', once: true, onEnter: () => countUp(el) });
+  });
+
+  // 6) Timeline fill
+  gsap.to('.tl-line span', { scaleY: 1, ease: 'none', scrollTrigger: { trigger: '.timeline', start: 'top 70%', end: 'bottom 60%', scrub: true } });
+  gsap.from('.job-list li', { opacity: 0, x: -20, stagger: 0.06, duration: 0.7, ease: 'power2.out', scrollTrigger: { trigger: '.job-list', start: 'top 80%' } });
+
+  // 7) Hero parallax out
+  gsap.to('.hero-wrap', { yPercent: -18, opacity: 0.2, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+
+  // 8) Marquee speed reacts to scroll direction
+  gsap.to('.marquee', { xPercent: -6, ease: 'none', scrollTrigger: { trigger: '.marquee', start: 'top bottom', end: 'bottom top', scrub: true } });
+
+  addEventListener('load', () => ST.refresh());
+  document.fonts && document.fonts.ready.then(() => ST.refresh());
+}
+
+function heroIntro() {
+  const chars = $$('.hero-name .char'), bits = $$('[data-hero]');
+  const counters = () => $$('.hero [data-count]').forEach(countUp);
+  if (!gsap || REDUCED) { counters(); return; }
+  const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+  tl.fromTo(chars, { yPercent: 115, rotate: 8 }, { yPercent: 0, rotate: 0, duration: 1.4, stagger: 0.035 })
+    .fromTo(bits, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 1.1, stagger: 0.08 }, '-=1.0')
+    .fromTo('.nav', { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 1 }, '-=1.1')
+    .fromTo('.hud, .dots, .scroll-cue', { opacity: 0 }, { opacity: 1, duration: 1 }, '-=.8')
+    .add(counters, '-=.9');
+  // 3D entrance: scale up from nothing
+  state.s = 0.2; world.scale.setScalar(0.2);
+}
+
+/* =========================================================
+   6. BOOT
+   ========================================================= */
+// Per-char gradient: each char shows its slice of one continuous gradient,
+// so background-clip:text survives the per-char transforms.
+function gradChars() {
+  $$('.hero-name .grad-text').forEach((line) => {
+    const w = line.getBoundingClientRect().width;
+    $$('.char', line).forEach((c) => {
+      c.style.backgroundSize = `${w}px 100%`;
+      c.style.backgroundPosition = `${-c.offsetLeft}px 0`;
+    });
+  });
+}
+
+(async function boot() {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  if (ST) ST.clearScrollMemory('manual');
+  if (!location.hash || location.hash === '#top') scrollTo(0, 0);
+  splitHero();
+  gradChars();
+  document.fonts && document.fonts.ready.then(gradChars);
+  splitWords();
+  if (gsap && !REDUCED) {
+    gsap.set('[data-hero], .nav, .hud, .dots, .scroll-cue', { opacity: 0 });
+    gsap.set('.hero-name .char', { yPercent: 115 });
+  }
+
+  initNav(); initCursor(); initMagnetic(); initTilt(); initRoles(); initTagSphere(); initPipeline(); initCerts(); initContact();
+
+  if (renderer) {
+    // pre-compute shapes during loader so morphs never hitch
+    Object.keys(SHAPES).forEach(getShape);
+    renderer.compile(scene, camera);
+    render();
+  } else {
+    document.documentElement.classList.add('no-webgl');
+  }
+
+  let rT, booted = false;
+  addEventListener('resize', () => {
+    clearTimeout(rT);
+    rT = setTimeout(() => {
+      setupRenderer();
+      if (bloom) bloom.setSize(innerWidth, innerHeight);
+      gradChars();
+      if (!booted) return;
+      const act = sections.find(s => { const r = s.getBoundingClientRect(); return r.top < innerHeight * 0.55 && r.bottom > innerHeight * 0.55; });
+      if (act) activate(act);
+    }, 150);
+  });
+
+  await runLoader();
+  window.__booted = true;
+  $('#loader').classList.add('done');
+  document.body.classList.remove('loading');
+  setTimeout(() => $('#loader')?.remove(), 900);
+
+  setupRenderer();
+  setupScroll();
+  heroIntro();
+  activate(sections[0]);
+  booted = true;
+})();

@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saivinod Kotipalli — AWS DevOps Engineer</title>
+<meta name="description" content="Saivinod Kotipalli — AWS DevOps Engineer building automated, observable and secure cloud platforms with Terraform, Kubernetes (EKS), CI/CD, Prometheus and Grafana.">
+<meta name="theme-color" content="#04050a">
+<meta property="og:title" content="Saivinod Kotipalli — AWS DevOps Engineer">
+<meta property="og:description" content="Cloud infrastructure, IaC, Kubernetes, CI/CD and observability. Dual AWS certified.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://saivinodportfolio.site/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322d3ee'/%3E%3Cstop offset='1' stop-color='%23a78bfa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%2304050a'/%3E%3Ctext x='50%25' y='56%25' text-anchor='middle' dominant-baseline='middle' font-family='Arial' font-weight='700' font-size='26' fill='url(%23g)'%3ESK%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script>
+  document.documentElement.classList.replace('no-js', 'js');
+  // Safety net: never leave visitors stuck on the loader if a CDN fails.
+  setTimeout(function () { if (!window.__booted) { var l = document.getElementById('loader'); if (l) l.remove(); document.body.classList.add('ready'); } }, 7000);
+</script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script type="module" src="main.js"></script>
+</head>
+<body>
+
+<!-- ============ LOADER ============ -->
+<div id="loader" aria-hidden="true">
+  <div class="ld-inner">
+    <div class="ld-head"><span class="ld-dot"></span><span class="ld-dot"></span><span class="ld-dot"></span><span class="ld-title">~/portfolio — zsh</span></div>
+    <div class="ld-term" id="ldTerm"></div>
+    <div class="ld-bar"><span id="ldBar"></span></div>
+    <div class="ld-meta"><span>provisioning experience</span><span id="ldPct">0%</span></div>
+  </div>
+</div>
+
+<canvas id="webgl" aria-hidden="true"></canvas>
+<div class="bg-grad" aria-hidden="true"></div>
+<div class="bg-grid" aria-hidden="true"></div>
+<div class="noise" aria-hidden="true"></div>
+
+<div class="cursor" aria-hidden="true"><div class="cursor-dot"></div><div class="cursor-ring"><span class="cursor-label"></span></div></div>
+<div id="node-tip" role="tooltip"><strong></strong><span></span></div>
+<div class="progress" aria-hidden="true"><span></span></div>
+
+<!-- ============ NAV ============ -->
+<header class="nav">
+  <a href="#top" class="logo" aria-label="Back to top"><span class="logo-mark">SK</span><span class="logo-text">Saivinod<em>.cloud</em></span></a>
+  <nav class="nav-links" aria-label="Primary">
+    <a href="#about">About</a><a href="#skills">Skills</a><a href="#experience">Experience</a><a href="#projects">Projects</a><a href="#certifications">Certs</a>
+  </nav>
+  <a href="#contact" class="btn btn-sm btn-glow nav-cta" data-magnetic><span>Hire me</span></a>
+  <button class="menu-btn" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+</header>
+<div class="mobile-menu" aria-hidden="true">
+  <a href="#about">About</a><a href="#skills">Skills</a><a href="#experience">Experience</a><a href="#projects">Projects</a><a href="#certifications">Certifications</a><a href="#education">Education</a><a href="#contact">Contact</a>
+</div>
+
+<nav class="dots" aria-label="Section navigation"></nav>
+
+<div class="hud hud-left" aria-hidden="true"><span class="pulse"></span><span>All systems operational</span><span class="sep">·</span><span id="clock">IST --:--</span></div>
+<div class="hud hud-right" aria-hidden="true"><span id="secNo">01</span><span class="sep">/</span><span id="secName">Home</span></div>
+
+<main id="top">
+
+<!-- ============ HERO ============ -->
+<section class="hero section" id="home" data-name="Home" data-shape="sphere" data-x="2.35" data-y="0.1" data-s="1">
+  <div class="wrap hero-wrap">
+    <div class="hero-meta" data-hero>
+      <span class="pill pill-live"><span class="pulse"></span>LIVE · TCS · JUNE 2024 – PRESENT</span>
+      <span class="pill">📍 Srikakulam, Andhra Pradesh</span>
+    </div>
+    <h1 class="hero-name" aria-label="Saivinod Kotipalli">
+      <span class="line"><span class="split">Saivinod</span></span>
+      <span class="line"><span class="split serif grad-text">Kotipalli</span></span>
+    </h1>
+    <p class="hero-role" data-hero>
+      <span class="mono dim">&gt;</span> AWS DevOps Engineer building
+      <span class="rotator"><span id="roleText">automated cloud platforms</span><span class="caret"></span></span>
+    </p>
+    <p class="hero-desc" data-hero>2+ years across cloud monitoring, infrastructure automation and SRE. I cut release cycles from <b>weekly to daily</b> and reduced infrastructure provisioning time by <b>80%</b>.</p>
+    <div class="hero-ctas" data-hero>
+      <a href="#projects" class="btn btn-glow" data-magnetic><span>Explore projects</span><i>→</i></a>
+      <a href="#contact" class="btn btn-ghost" data-magnetic><span>Contact me</span><i>↗</i></a>
+      <div class="socials">
+        <a href="https://github.com/VinodKotipalli" target="_blank" rel="noopener" aria-label="GitHub" data-magnetic><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.1-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.18 1.84 1.18 3.1 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg></a>
+        <a href="https://www.linkedin.com/in/saivinod-kotipalli-960aa61a0" target="_blank" rel="noopener" aria-label="LinkedIn" data-magnetic><svg viewBox="0 0 24 24"><path fill="currentColor" d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45z"/></svg></a>
+      </div>
+    </div>
+    <div class="hero-stats" data-hero>
+      <div class="stat"><b><span data-count="2">0</span>+</b><span>Years AWS SRE</span></div>
+      <div class="stat"><b><span data-count="99.9" data-dec="1">0</span>%</b><span>Uptime target</span></div>
+      <div class="stat"><b><span data-count="80">0</span>%</b><span>Faster provisioning</span></div>
+      <div class="stat"><b><span data-count="9">0</span></b><span>Certifications</span></div>
+    </div>
+  </div>
+  <div class="hero-hint mono" data-hero>drag · hover the nodes</div>
+  <a href="#about" class="scroll-cue" aria-label="Scroll to explore"><span class="mono">SCROLL</span><span class="mouse"><i></i></span></a>
+</section>
+
+<!-- ============ MARQUEE ============ -->
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span>AWS</span><i>✦</i><span>Terraform</span><i>✦</i><span>Kubernetes</span><i>✦</i><span>Amazon EKS</span><i>✦</i><span>Docker</span><i>✦</i><span>Prometheus</span><i>✦</i><span>Grafana</span><i>✦</i><span>Jenkins</span><i>✦</i><span>GitHub Actions</span><i>✦</i><span>Helm</span><i>✦</i><span>CloudWatch</span><i>✦</i>
+    <span>AWS</span><i>✦</i><span>Terraform</span><i>✦</i><span>Kubernetes</span><i>✦</i><span>Amazon EKS</span><i>✦</i><span>Docker</span><i>✦</i><span>Prometheus</span><i>✦</i><span>Grafana</span><i>✦</i><span>Jenkins</span><i>✦</i><span>GitHub Actions</span><i>✦</i><span>Helm</span><i>✦</i><span>CloudWatch</span><i>✦</i>
+  </div>
+</div>
+
+<!-- ============ ABOUT ============ -->
+<section class="section" id="about" data-name="About" data-shape="cloud" data-x="3" data-y="0" data-s="0.95">
+  <div class="wrap">
+    <div class="eyebrow" data-reveal><span>01</span>Professional summary</div>
+    <h2 class="statement" data-split>I turn manual infrastructure into <em>automated, observable</em> and <em>secure</em> cloud platforms.</h2>
+    <div class="about-grid">
+      <div class="glass about-text" data-reveal>
+        <p>AWS DevOps Engineer with 2+ years across cloud monitoring, infrastructure automation and SRE. Cut release cycles from weekly to daily, reduced infrastructure provisioning time by 80%, and maintained <b>zero critical security findings</b> through automated compliance controls.</p>
+        <p>Dual AWS-certified (Solutions Architect and Data Engineer, Associate). Builds with Terraform, Jenkins, Prometheus and Grafana, and works closely with DevOps, SRE and application teams.</p>
+        <div class="about-ctas">
+          <a href="#experience" class="link-arrow">Experience <i>→</i></a>
+          <a href="#contact" class="link-arrow">Get in touch <i>→</i></a>
+        </div>
+      </div>
+      <div class="core-grid">
+        <div class="core glass" data-reveal data-tilt><span class="mono">CLOUD</span><b>AWS</b><small>2+ years</small></div>
+        <div class="core glass" data-reveal data-tilt><span class="mono">IAC</span><b>Terraform</b><small>CloudFormation</small></div>
+        <div class="core glass" data-reveal data-tilt><span class="mono">OPS</span><b>Kubernetes</b><small>Docker · Helm</small></div>
+        <div class="core glass" data-reveal data-tilt><span class="mono">OBS</span><b>Prometheus</b><small>Grafana</small></div>
+      </div>
+    </div>
+    <ol class="focus" data-reveal>
+      <li><span>01</span>AWS Cloud Infrastructure</li>
+      <li><span>02</span>Terraform IaC</li>
+      <li><span>03</span>Prometheus &amp; Grafana</li>
+      <li><span>04</span>Jenkins CI/CD</li>
+      <li><span>05</span>Node Exporter &amp; PromQL</li>
+      <li><span>06</span>Alertmanager &amp; SRE</li>
+      <li><span>07</span>AWS Well-Architected Framework</li>
+      <li><span>08</span>Incident Response &amp; MTTD Reduction</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ SKILLS ============ -->
+<section class="section" id="skills" data-name="Skills" data-shape="lattice" data-x="-3.2" data-y="0" data-s="0.9">
+  <div class="wrap">
+    <div class="eyebrow" data-reveal><span>02</span>Skills &amp; competencies</div>
+    <h2 class="h2" data-split>A toolkit for <em>enterprise-grade</em> DevOps.</h2>
+    <p class="lead" data-reveal>Automated CI/CD pipelines, container orchestration and comprehensive AWS infrastructure tooling. Drag the sphere to spin it.</p>
+    <div class="skills-layout">
+      <div class="tagsphere-wrap" data-reveal>
+        <div class="tagsphere" id="tagsphere" data-cursor="Drag"></div>
+        <div class="tagsphere-glow"></div>
+      </div>
+      <div class="skill-cats">
+        <div class="cat glass" data-reveal><h3><span>01</span>Languages</h3><p>Python · Java · Bash · Shell Scripting</p></div>
+        <div class="cat glass" data-reveal><h3><span>02</span>AWS Compute &amp; Storage</h3><p>EC2 · S3 · Lambda · RDS · ECR · EKS · Auto Scaling · SNS · CloudWatch</p></div>
+        <div class="cat glass" data-reveal><h3><span>03</span>AWS Networking</h3><p>VPC · Subnets · Route 53 · ALB/NLB/CLB · NAT Gateway · Internet Gateway · VPC Peering · CloudFront · Direct Connect</p></div>
+        <div class="cat glass" data-reveal><h3><span>04</span>AWS Security</h3><p>IAM · KMS · Secrets Manager · Security Groups · NACLs · WAF · Shield · GuardDuty · Security Hub · ACM · AWS Config · CloudTrail</p></div>
+        <div class="cat glass" data-reveal><h3><span>05</span>Containers &amp; Orchestration</h3><p>Docker · Kubernetes · Amazon EKS · Helm</p></div>
+        <div class="cat glass" data-reveal><h3><span>06</span>Infrastructure as Code</h3><p>Terraform · AWS CloudFormation · Ansible</p></div>
+        <div class="cat glass" data-reveal><h3><span>07</span>Monitoring &amp; Observability</h3><p>CloudWatch · Prometheus · Grafana · Dynatrace · Node Exporter · Alertmanager · PromQL</p></div>
+        <div class="cat glass" data-reveal><h3><span>08</span>CI/CD &amp; Version Control</h3><p>Git · GitHub · GitLab · Jenkins · GitHub Actions · AWS CodePipeline</p></div>
+        <div class="cat glass" data-reveal><h3><span>09</span>Databases &amp; OS</h3><p>MySQL · PostgreSQL · Linux · Ubuntu · Amazon Linux</p></div>
+        <div class="cat glass" data-reveal><h3><span>10</span>Methodologies</h3><p>DevOps · IaC · GitOps · CI/CD Automation · SRE · Cloud Security · Disaster Recovery &amp; Backup · Well-Architected · Runbooks</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EXPERIENCE ============ -->
+<section class="section" id="experience" data-name="Experience" data-shape="helix" data-x="3.4" data-y="0" data-s="0.85">
+  <div class="wrap">
+    <div class="eyebrow" data-reveal><span>03</span>Career history</div>
+    <h2 class="h2" data-split>Professional <em>experience</em>.</h2>
+    <div class="timeline">
+      <div class="tl-line"><span></span></div>
+      <article class="job glass" data-reveal>
+        <div class="tl-node"></div>
+        <header class="job-head">
+          <div>
+            <span class="pill pill-live"><span class="pulse"></span>Full-time role</span>
+            <h3>AWS DevOps Engineer</h3>
+            <p class="company">Tata Consultancy Services (TCS)</p>
+          </div>
+          <div class="job-meta mono">
+            <div><small>DURATION</small>June 2024 – Present</div>
+            <div><small>LOCATION</small>Hyderabad</div>
+          </div>
+        </header>
+        <ul class="job-list">
+          <li>Designed, deployed and maintained a centralized <b>Prometheus and Grafana</b> monitoring platform, delivering real-time visibility into infrastructure health across multiple Linux servers and cloud environments.</li>
+          <li>Automated provisioning of monitoring infrastructure using <b>Terraform</b>, enabling consistent, version-controlled, repeatable deployment of Prometheus, Grafana and Node Exporter across environments.</li>
+          <li>Integrated <b>Jenkins CI/CD</b> pipelines with the monitoring stack to validate post-deployment health and trigger automated alerts on failed builds, accelerating release cycles from <b>weekly to daily</b>.</li>
+          <li>Installed and configured Node Exporter on Linux servers to collect CPU, memory, disk, filesystem, network and load metrics; configured Prometheus scrape jobs, service discovery, recording rules and alerting rules.</li>
+          <li>Developed interactive Grafana dashboards using <b>PromQL</b> to visualize infrastructure performance, server availability, application health and resource utilization.</li>
+          <li>Integrated <b>Alertmanager</b> with email and Slack for automated alerting on CPU, memory, disk and service downtime; tuned thresholds, grouping and deduplication to reduce alert fatigue.</li>
+          <li>Monitored AWS EC2 instances, Linux servers and Docker containers; performed proactive capacity planning and troubleshot exporter, scrape and connectivity issues.</li>
+          <li>Applied <b>AWS Well-Architected Framework</b> best practices across Reliability, Security, Cost Optimization, Performance Efficiency and Operational Excellence.</li>
+          <li>Authored technical documentation, dashboard guides, operational runbooks and SOPs for monitoring, alerting and incident response, reducing onboarding time.</li>
+          <li>Collaborated with DevOps, SRE and application teams to implement monitoring standards and support incident management through faster root cause analysis and reduced <b>MTTD</b>.</li>
+        </ul>
+        <div class="job-stack mono"><span>Prometheus</span><span>Grafana</span><span>Terraform</span><span>Jenkins</span><span>Node Exporter</span><span>Alertmanager</span><span>AWS EC2</span><span>Docker</span><span>Linux</span></div>
+      </article>
+    </div>
+
+    <div class="eyebrow eyebrow-sub" data-reveal><span>✦</span>Impact &amp; metrics</div>
+    <div class="achieve-grid">
+      <div class="achieve glass" data-reveal data-tilt>
+        <span class="mono dim">ACHIEVEMENT 01</span>
+        <div class="big flip"><span>Weekly</span><i>→</i><span class="grad-text">Daily</span></div>
+        <h3>Release acceleration</h3>
+        <p>Reduced application release cycles from weekly to daily by standardizing CI/CD workflows and deployment automation.</p>
+      </div>
+      <div class="achieve glass" data-reveal data-tilt>
+        <span class="mono dim">ACHIEVEMENT 02</span>
+        <div class="big"><span class="grad-text"><span data-count="80">0</span>%</span></div>
+        <h3>Faster IaC provisioning</h3>
+        <p>Accelerated infrastructure delivery with reusable Infrastructure as Code templates, reducing provisioning time by 80%.</p>
+      </div>
+      <div class="achieve glass" data-reveal data-tilt>
+        <span class="mono dim">ACHIEVEMENT 03</span>
+        <div class="big"><span class="grad-text">0</span><small>critical findings</small></div>
+        <h3>Cloud governance &amp; security</h3>
+        <p>Automated compliance controls, encryption and least-privilege access — resulting in zero critical security findings.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROJECTS ============ -->
+<section class="section projects" id="projects" data-name="Projects" data-shape="knot" data-x="0" data-y="0.2" data-s="1.05">
+  <div class="proj-head wrap">
+    <div>
+      <div class="eyebrow" data-reveal><span>04</span>Technical projects</div>
+      <h2 class="h2" data-split>Featured <em>projects</em>.</h2>
+    </div>
+    <div class="proj-progress mono"><span id="projIdx">01</span> / 05<div class="pp-bar"><span></span></div></div>
+  </div>
+  <div class="proj-viewport">
+    <div class="proj-track">
+
+      <article class="proj glass">
+        <div class="proj-info">
+          <div class="proj-top mono"><span class="proj-no">01</span><span>Cloud infrastructure &amp; IaC</span><span class="badge-ok">● Production ready</span></div>
+          <h3>AWS Multi-Tier Infrastructure with Terraform</h3>
+          <p class="proj-sub">Enterprise 3-tier cloud architecture &amp; automated Infrastructure as Code</p>
+          <p>Designed and automated a scalable, highly available three-tier infrastructure on AWS using reusable Terraform modules. Presentation, application and persistence layers are isolated across multiple Availability Zones with public/private subnets, load balancing, Auto Scaling and centralized security controls.</p>
+          <ul class="tags"><li>Terraform</li><li>AWS</li><li>VPC</li><li>EC2</li><li>ALB</li><li>Auto Scaling</li><li>RDS PostgreSQL</li><li>NAT Gateway</li><li>Security Groups</li><li>KMS</li></ul>
+        </div>
+        <div class="proj-viz">
+          <div class="viz-label mono">ARCHITECTURE · 3-TIER <em>illustrative</em></div>
+          <div class="arch">
+            <div class="arch-igw mono">Internet GW</div>
+            <div class="arch-vpc mono">VPC · 10.0.0.0/16</div>
+            <div class="arch-azs">
+              <div class="az"><span class="mono az-name">AZ-A</span>
+                <div class="tier pub"><span>ALB</span><span>NAT GW</span></div>
+                <div class="tier app"><span>EC2</span><span>EC2</span><span>EC2</span></div>
+                <div class="tier db"><span>RDS · primary</span></div>
+              </div>
+              <div class="az"><span class="mono az-name">AZ-B</span>
+                <div class="tier pub"><span>ALB</span><span>NAT GW</span></div>
+                <div class="tier app"><span>EC2</span><span>EC2</span><span>EC2</span></div>
+                <div class="tier db"><span>RDS · standby</span></div>
+              </div>
+            </div>
+            <div class="arch-sync mono">⇄ multi-AZ sync</div>
+          </div>
+          <pre class="code"><span class="c"># modules/network/main.tf</span>
+<span class="k">module</span> <span class="s">"vpc"</span> {
+  source = <span class="s">"./modules/vpc"</span>
+  cidr   = <span class="s">"10.0.0.0/16"</span>
+  azs    = [<span class="s">"a"</span>, <span class="s">"b"</span>]
+}
+<span class="ok">Apply complete!</span> <span class="c">(sample)</span></pre>
+        </div>
+      </article>
+
+      <article class="proj glass">
+        <div class="proj-info">
+          <div class="proj-top mono"><span class="proj-no">02</span><span>Containerization &amp; orchestration</span><span class="badge-ok">● Production ready</span></div>
+          <h3>Amazon EKS Kubernetes Deployment Platform</h3>
+          <p class="proj-sub">Production container orchestration, microservices &amp; elastic pod autoscaling</p>
+          <p>Architected and deployed a resilient Kubernetes platform on Amazon EKS for microservices workloads. Containerized applications with Docker, packaged manifests into Helm charts, and configured autoscaling policies with secure IAM Roles for Service Accounts (IRSA).</p>
+          <ul class="tags"><li>Amazon EKS</li><li>Kubernetes</li><li>Docker</li><li>Helm</li><li>Amazon ECR</li><li>IRSA</li><li>HPA</li><li>CoreDNS</li><li>IAM</li></ul>
+        </div>
+        <div class="proj-viz">
+          <div class="viz-label mono">EKS · ORCHESTRATION <em>illustrative</em></div>
+          <div class="flow mono"><span>Docker build</span><i>→</i><span>Amazon ECR</span><i>→</i><span>Helm chart</span><i>→</i><span class="hl">EKS cluster</span></div>
+          <div class="pods">
+            <div class="node"><small class="mono">NODE GROUP · EC2-1</small><div class="pod-row"><b></b><b></b><b></b><b></b></div><small class="ok mono">liveness ✓ readiness ✓</small></div>
+            <div class="node"><small class="mono">NODE GROUP · EC2-2</small><div class="pod-row"><b></b><b></b><b></b><b class="scaling"></b></div><small class="ok mono">liveness ✓ readiness ✓</small></div>
+          </div>
+          <pre class="code term"><span class="p">$</span> kubectl get hpa
+NAME   REF          TARGETS  PODS
+api    deploy/api   64%/70%  6
+web    deploy/web   41%/70%  4
+<span class="p">$</span> kubectl rollout status deploy/api
+<span class="ok">deployment "api" successfully rolled out</span></pre>
+        </div>
+      </article>
+
+      <article class="proj glass">
+        <div class="proj-info">
+          <div class="proj-top mono"><span class="proj-no">03</span><span>CI/CD &amp; DevOps automation</span><span class="badge-ok">● Production ready</span></div>
+          <h3>GitHub Actions CI/CD Automation</h3>
+          <p class="proj-sub">End-to-end automated build, security scan &amp; GitOps deployment pipeline</p>
+          <p>Engineered an end-to-end CI/CD pipeline with GitHub Actions — automating code validation, container security scans, artifact publishing to Amazon ECR and deployments to Kubernetes with rollback safeguards.</p>
+          <ul class="tags"><li>GitHub Actions</li><li>Docker</li><li>Amazon ECR</li><li>Helm</li><li>Trivy</li><li>OIDC</li><li>Kubernetes</li><li>IAM</li></ul>
+        </div>
+        <div class="proj-viz">
+          <div class="viz-label mono">CI/CD · PIPELINE <em>simulated run</em></div>
+          <ol class="pipeline mono" id="pipeline">
+            <li><small>01</small>PR / merge</li><li><small>02</small>Lint + Test</li><li><small>03</small>Trivy scan</li><li><small>04</small>Docker build</li><li><small>05</small>Push → ECR</li><li><small>06</small>Helm upgrade</li><li><small>07</small>Health check</li>
+          </ol>
+          <div class="pipe-status mono"><span id="pipeStatus">idle</span><span>OIDC · least-privilege IAM</span></div>
+          <pre class="code"><span class="c"># .github/workflows/deploy.yml</span>
+<span class="k">on</span>: [pull_request, push]
+<span class="k">jobs</span>:
+  build:
+    steps:
+      - run: trivy image $IMG
+      - run: docker push $ECR
+      - run: helm upgrade --atomic</pre>
+        </div>
+      </article>
+
+      <article class="proj glass">
+        <div class="proj-info">
+          <div class="proj-top mono"><span class="proj-no">04</span><span>Infrastructure as Code</span><span class="badge-ok">● Production ready</span></div>
+          <h3>Terraform Remote State &amp; Multi-Environment Automation</h3>
+          <p class="proj-sub">State management, S3 locking, KMS encryption &amp; environment workspaces</p>
+          <p>Implemented a secure, centralized remote state architecture for Terraform with state locking and multi-environment isolation (Dev, Staging, Production) — preventing concurrent execution conflicts and enforcing encryption for state files.</p>
+          <ul class="tags"><li>Terraform</li><li>Amazon S3</li><li>DynamoDB</li><li>AWS KMS</li><li>IAM</li><li>Workspaces</li><li>Drift detection</li></ul>
+        </div>
+        <div class="proj-viz">
+          <div class="viz-label mono">IAC · REMOTE STATE <em>illustrative</em></div>
+          <div class="ws mono"><span>dev</span><span>staging</span><span class="hl">prod</span></div>
+          <div class="backend">
+            <div><b>Amazon S3</b><small>state · versioning · SSE-KMS</small></div>
+            <div><b>DynamoDB</b><small>state lock · LockID</small></div>
+            <div><b>AWS KMS</b><small>CMK · encryption</small></div>
+          </div>
+          <div class="checks mono"><span>fmt ✓</span><span>validate ✓</span><span>drift ✓</span></div>
+          <pre class="code"><span class="k">terraform</span> {
+  <span class="k">backend</span> <span class="s">"s3"</span> {
+    bucket         = <span class="s">"tf-state"</span>
+    encrypt        = <span class="n">true</span>
+    kms_key_id     = <span class="s">"alias/tf"</span>
+    dynamodb_table = <span class="s">"tf-lock"</span>
+  }
+}</pre>
+        </div>
+      </article>
+
+      <article class="proj glass">
+        <div class="proj-info">
+          <div class="proj-top mono"><span class="proj-no">05</span><span>Monitoring &amp; observability</span><span class="badge-ok">● Production ready</span></div>
+          <h3>AWS Observability with Prometheus &amp; Grafana</h3>
+          <p class="proj-sub">Real-time telemetry, cluster health dashboards &amp; Alertmanager notifications</p>
+          <p>Deployed a full-stack observability platform on AWS using Prometheus, Grafana and Alertmanager — deep visibility into Kubernetes workloads, node saturation, request rates, latency distributions and automated operational alerts.</p>
+          <ul class="tags"><li>Prometheus</li><li>Grafana</li><li>CloudWatch</li><li>Alertmanager</li><li>Node Exporter</li><li>PromQL</li><li>Slack</li><li>Kubernetes</li></ul>
+        </div>
+        <div class="proj-viz">
+          <div class="viz-label mono">GRAFANA · CLUSTER HEALTH <em>sample data</em></div>
+          <div class="kpis mono">
+            <div><small>NODE UP</small><b class="ok">12/12</b></div>
+            <div><small>RESTARTS·1H</small><b>3</b></div>
+            <div><small>P95 LATENCY</small><b>184ms</b></div>
+            <div><small>FIRING</small><b class="warn">1</b></div>
+          </div>
+          <div class="chart">
+            <svg viewBox="0 0 300 80" preserveAspectRatio="none"><defs><linearGradient id="spark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22d3ee" stop-opacity=".35"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient></defs>
+              <path class="area" d="M0,60 C20,55 30,40 50,44 S80,58 100,40 S130,20 150,30 S180,52 200,36 S240,14 260,24 S290,30 300,22 L300,80 L0,80 Z" fill="url(#spark)"/>
+              <path class="line" d="M0,60 C20,55 30,40 50,44 S80,58 100,40 S130,20 150,30 S180,52 200,36 S240,14 260,24 S290,30 300,22" fill="none" stroke="#22d3ee" stroke-width="2"/>
+            </svg>
+            <span class="mono chart-l">CPU · node_exporter</span>
+          </div>
+          <pre class="code"><span class="c"># PromQL alert rule</span>
+avg by(instance)(rate(node_cpu_seconds_total
+  {mode!=<span class="s">"idle"</span>}[5m])) &gt; <span class="n">0.85</span>
+<span class="warn">HighCPU</span> → #slack   <span class="ok">DiskSpace · resolved</span></pre>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============ CERTIFICATIONS ============ -->
+<section class="section" id="certifications" data-name="Certifications" data-shape="rings" data-x="0" data-y="0" data-s="1.1">
+  <div class="wrap">
+    <div class="eyebrow" data-reveal><span>05</span>Credentials</div>
+    <h2 class="h2" data-split><em>9</em> certifications across clouds &amp; AI.</h2>
+    <div class="filters mono" data-reveal role="group" aria-label="Filter certifications">
+      <button class="active" data-filter="all">All <sup>9</sup></button>
+      <button data-filter="aws">AWS <sup>2</sup></button>
+      <button data-filter="ms">Microsoft <sup>3</sup></button>
+      <button data-filter="gh">GitHub <sup>1</sup></button>
+      <button data-filter="ai">Anthropic <sup>3</sup></button>
+    </div>
+    <div class="certs">
+      <article class="cert glass" data-issuer="aws" data-tilt data-reveal>
+        <div class="cert-top"><span class="code-badge mono">DEA-C01</span><span class="issuer aws">Amazon</span></div>
+        <h3>AWS Certified Data Engineer – Associate</h3>
+        <p>Designing, implementing and managing data solutions and pipelines on AWS — ingestion, transformation and security.</p>
+        <ul class="tags sm"><li>Data Engineering &amp; ETL</li><li>Data Lakes</li><li>Pipelines</li></ul>
+        <div class="cert-foot mono"><span>Issued Aug 2026</span><span>Exp Aug 2029</span></div>
+      </article>
+      <article class="cert glass" data-issuer="aws" data-tilt data-reveal>
+        <div class="cert-top"><span class="code-badge mono">SAA-C03</span><span class="issuer aws">Amazon</span></div>
+        <h3>AWS Certified Solutions Architect – Associate</h3>
+        <p>Designing secure, resilient, high-performing and cost-optimized AWS architectures.</p>
+        <ul class="tags sm"><li>Solution Architecture</li><li>VPC &amp; Networking</li><li>High Availability</li><li>Cost Optimization</li></ul>
+        <div class="cert-foot mono"><span>Issued Jul 2026</span><span>Exp Jul 2029</span></div>
+      </article>
+      <article class="cert glass" data-issuer="ms" data-tilt data-reveal>
+        <div class="cert-top"><span class="code-badge mono">AZ-305</span><span class="issuer ms">Microsoft</span></div>
+        <h3>Azure Solutions Architect Expert</h3>
+        <p>Designing secure, scalable and reliable Azure solutions across compute, networking, storage and identity.</p>
+        <ul class="tags sm"><li>Infrastructure Design</li><li>Entra ID · RBAC · Key Vault</li><li>Compute &amp; Networking</li></ul>
+        <div class="cert-foot mono"><span>Issued Jul 2026</span><span>Exp Jul 2027</span></div>
+      </article>
+      <article class="cert glass" data-issuer="ms" data-tilt data-reveal>
+        <div class="cert-top"><span class="code-badge mono">AZ-104</span><span class="issuer ms">Microsoft</span></div>
+        <h3>Azure Administrator Associate</h3>
+        <p>Implementing, managing and monitoring identity, governance, storage, compute and virtual networks in Azure.</p>
+        <ul class="tags sm"><li>IaaS</li><li>Identity &amp; Access</li><li>VNets &amp; Governance</li></ul>
+        <div class="cert-foot mono"><span>Issued May 2026</span><span>Exp May 2027</span></div>
+      </article>
+      <article class="cert glass" data-issuer="ms" data-tilt data-reveal>
+        <div class="cert-top"><span class="code-badge mono">AZ-900</span><span class="issuer ms">Microsoft</span></div>
+        <h3>Azure Fundamentals</h3>
+        <p>Foundational knowledge of cloud concepts and Azure architecture, workloads and security.</p>
+        <ul class="tags sm"><li>Microsoft Azure</li><li>Cloud Concepts</li><li>Security &amp; Compliance</li></ul>
+        <div class="cert-foot mono"><span>Issued Feb 2026</span><span>No expiry</span></div>
+      </article>
+      <article class="cert glass" data-issuer="gh" data-tilt data-reveal>
+        <div class="cert-top"><span class="code-badge mono">GH-FOUND</span><span class="issuer gh">Microsoft / GitHub</span></div>
+        <h3>GitHub Foundations</h3>
+        <p>Git and GitHub fundamentals — version control, repository management, branching, merging and collaboration.</p>
+        <ul class="tags sm"><li>Git</li><li>Branching &amp; Merging</li><li>Pull Requests &amp; CI/CD</li></ul>
+        <div class="cert-foot mono"><span>Issued Aug 2026</span><span>Exp Aug 2028</span></div>
+      </article>
+      <article class="cert glass" data-issuer="ai" data-tilt data-reveal>
+        <div class="cert-top"><span class="code-badge mono">CCA-F</span><span class="issuer ai">Anthropic</span></div>
+        <h3>Claude Certified Architect – Foundations</h3>
+        <p>Claude API and AI application development, prompt and context engineering, agents, tool use and MCP.</p>
+        <ul class="tags sm"><li>Claude API</li><li>AI Agents &amp; Tool Use</li><li>MCP</li></ul>
+        <div class="cert-foot mono"><span>Issued Aug 2026</span><span>Exp Aug 2027</span></div>
+      </article>
+      <article class="cert glass" data-issuer="ai" data-tilt data-reveal>
+        <div class="cert-top"><span class="code-badge mono">CCD-F</span><span class="issuer ai">Anthropic</span></div>
+        <h3>Claude Certified Developer – Foundations</h3>
+        <p>Building and working with AI-powered applications using Anthropic Claude.</p>
+        <ul class="tags sm"><li>AI App Development</li><li>LLM Integration</li><li>Prompt Design</li></ul>
+        <div class="cert-foot mono"><span>Issued Aug 2026</span><span>Exp Aug 2027</span></div>
+      </article>
+      <article class="cert glass" data-issuer="ai" data-tilt data-reveal>
+        <div class="cert-top"><span class="code-badge mono">CCA-ASSOC</span><span class="issuer ai">Anthropic</span></div>
+        <h3>Claude Certified Associate – Foundations</h3>
+        <p>Using Claude and generative AI effectively, safely and responsibly.</p>
+        <ul class="tags sm"><li>Generative AI</li><li>AI Safety</li><li>Context Optimization</li></ul>
+        <div class="cert-foot mono"><span>Issued Aug 2026</span><span>Exp Aug 2027</span></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EDUCATION ============ -->
+<section class="section" id="education" data-name="Education" data-shape="galaxy" data-x="2.8" data-y="0" data-s="1">
+  <div class="wrap">
+    <div class="eyebrow" data-reveal><span>06</span>Academic background</div>
+    <h2 class="h2" data-split>Foundations in <em>computer science</em>.</h2>
+    <article class="edu glass" data-reveal data-tilt>
+      <div class="edu-main">
+        <span class="mono dim">GRADUATION DEGREE</span>
+        <h3>B.Sc. Computer Science</h3>
+        <p>Sri Aditya Degree College · Ambedkar University</p>
+      </div>
+      <div class="edu-stats mono">
+        <div><small>SCORE</small><b class="grad-text"><span data-count="77.4" data-dec="2">0</span>%</b></div>
+        <div><small>DURATION</small><b>Jun 2020 – Aug 2023</b></div>
+        <div><small>LOCATION</small><b>Srikakulam, AP</b></div>
+        <div><small>STATUS</small><b class="ok">Completed ✓</b></div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ============ CONTACT ============ -->
+<section class="section contact" id="contact" data-name="Contact" data-shape="wave" data-x="0" data-y="-1.2" data-s="1.15">
+  <div class="wrap">
+    <div class="eyebrow" data-reveal><span>07</span>Reach me directly</div>
+    <div class="contact-grid">
+      <div>
+        <h2 class="mega" data-split>Let's build <em>together</em>.</h2>
+        <p class="lead" data-reveal>Open to AWS Cloud / DevOps opportunities, cloud infrastructure projects and collaborations.</p>
+        <button class="email-copy glass" data-reveal data-cursor="Copy" type="button">
+          <span class="mono dim">EMAIL</span>
+          <b>saivinodkotipalli2003@gmail.com</b>
+          <i class="mono" id="copyState">copy ⧉</i>
+        </button>
+        <div class="contact-links" data-reveal>
+          <a href="https://www.linkedin.com/in/saivinod-kotipalli-960aa61a0" target="_blank" rel="noopener" data-magnetic>LinkedIn ↗</a>
+          <a href="https://github.com/VinodKotipalli" target="_blank" rel="noopener" data-magnetic>GitHub ↗</a>
+          <a href="https://instagram.com/saivinod.kotipalli" target="_blank" rel="noopener" data-magnetic>Instagram ↗</a>
+          <a href="https://wa.me/918520899337" target="_blank" rel="noopener" data-magnetic>WhatsApp ↗</a>
+        </div>
+      </div>
+      <form class="form glass" id="contactForm" data-reveal novalidate>
+        <div class="row2">
+          <label><span>First name *</span><input name="first" required autocomplete="given-name"></label>
+          <label><span>Last name</span><input name="last" autocomplete="family-name"></label>
+        </div>
+        <label><span>Email address *</span><input name="email" type="email" required autocomplete="email"></label>
+        <label><span>Your message *</span><textarea name="message" rows="5" required></textarea></label>
+        <label class="check"><input type="checkbox" name="consent" required><span>I authorize direct email correspondence regarding professional AWS Cloud / DevOps opportunities.</span></label>
+        <button class="btn btn-glow btn-full" type="submit" data-magnetic><span>Send inquiry</span><i>→</i></button>
+        <p class="form-note mono" id="formNote">Opens your email app with the message pre-filled.</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap foot-wrap">
+    <span class="mono">© 2026 Saivinod Kotipalli · AWS DevOps Engineer</span>
+    <span class="mono dim">Built with Three.js · GSAP · WebGL</span>
+    <a href="#top" class="mono">Back to top ↑</a>
+  </div>
+</footer>
+
+</body>
+</html>
