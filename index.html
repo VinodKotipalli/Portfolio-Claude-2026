@@ -591,8 +591,9 @@ avg by(instance)(rate(node_cpu_seconds_total
         <label><span>Email address *</span><input name="email" type="email" required autocomplete="email"></label>
         <label><span>Your message *</span><textarea name="message" rows="5" required></textarea></label>
         <label class="check"><input type="checkbox" name="consent" required><span>I authorize direct email correspondence regarding professional AWS Cloud / DevOps opportunities.</span></label>
+        <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
         <button class="btn btn-glow btn-full" type="submit" data-magnetic><span>Send inquiry</span><i>→</i></button>
-        <p class="form-note mono" id="formNote">Opens your email app with the message pre-filled.</p>
+        <p class="form-note mono" id="formNote" role="status" aria-live="polite">Sent securely · you'll get an instant confirmation email.</p>
       </form>
     </div>
   </div>

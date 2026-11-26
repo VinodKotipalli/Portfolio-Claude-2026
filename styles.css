@@ -492,6 +492,11 @@ main, .footer { position: relative; z-index: 2; }
 .form .check input { width: 18px; height: 18px; flex: none; margin-top: 2px; accent-color: var(--cyan); }
 .form .check span { text-transform: none; letter-spacing: 0; font: 13px var(--f-body); color: var(--muted); }
 .form-note { font-size: 11px; color: var(--dim); text-align: center; }
+.form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.form.sending button[type="submit"] { opacity: .7; cursor: progress; }
+.form.sending button[type="submit"] i { animation: sendPulse .8s ease-in-out infinite alternate; }
+@keyframes sendPulse { to { transform: translateX(8px); opacity: .4; } }
+.form.sent { box-shadow: 0 0 0 1px rgba(52, 211, 153, .5), 0 30px 80px -30px rgba(52, 211, 153, .45); transition: box-shadow .6s; }
 .form-note.err { color: var(--red); } .form-note.okk { color: var(--green); }
 
 .footer { border-top: 1px solid var(--line); padding: 28px 0 60px; background: rgba(4, 5, 10, .7); }

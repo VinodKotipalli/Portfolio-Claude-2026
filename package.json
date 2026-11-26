@@ -1,0 +1,17 @@
+{
+  "name": "saivinod-portfolio-3d",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "3D portfolio with a serverless SMTP contact endpoint (Vercel)",
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "test:email": "node scripts/test-contact.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "nodemailer": "^6.9.16"
+  }
+}

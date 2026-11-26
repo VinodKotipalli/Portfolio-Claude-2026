@@ -2,3 +2,7 @@
 .DS_Store
 Thumbs.db
 node_modules/
+# secrets — SMTP credentials live in Vercel env vars or a local .env, never in git
+.env
+.env.*
+.vercel/

@@ -1023,21 +1023,51 @@ function initContact() {
     catch { location.href = 'mailto:' + email; }
     setTimeout(() => (state.textContent = 'copy ⧉'), 2000);
   });
-  const form = $('#contactForm'), note = $('#formNote');
-  form.addEventListener('submit', (e) => {
+  const form = $('#contactForm'), note = $('#formNote'), submit = $('button[type="submit"]', form);
+  const setNote = (text, cls) => { note.textContent = text; note.className = `form-note mono ${cls || ''}`; };
+  const mailtoFallback = (d) => {
+    const name = `${d.first} ${d.last || ''}`.trim();
+    const subject = `Opportunity Inquiry – ${name}`;
+    const body = `Hello Saivinod,\n\n${d.message}\n\nBest regards,\n${name}\n${d.email}`;
+    location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (form.classList.contains('sending')) return;
     let ok = true;
     $$('[required]', form).forEach((f) => {
       const bad = f.type === 'checkbox' ? !f.checked : !f.value.trim() || (f.type === 'email' && !/^\S+@\S+\.\S+$/.test(f.value));
       f.classList.toggle('invalid', bad); if (bad) ok = false;
     });
-    if (!ok) { note.textContent = 'Please complete the required fields.'; note.className = 'form-note mono err'; return; }
+    if (!ok) { setNote('Please complete the required fields.', 'err'); return; }
     const d = Object.fromEntries(new FormData(form));
-    const name = `${d.first} ${d.last || ''}`.trim();
-    const subject = `Opportunity Inquiry – ${name}`;
-    const body = `Hello Saivinod,\n\n${d.message}\n\nBest regards,\n${name}\n${d.email}`;
-    location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    note.textContent = 'Opening your email app…'; note.className = 'form-note mono okk';
+    d.consent = form.consent.checked;
+
+    form.classList.add('sending'); submit.disabled = true;
+    setNote('Sending your message…');
+    try {
+      const r = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
+      const out = await r.json().catch(() => ({}));
+      if (r.ok && out.ok) {
+        form.reset();
+        form.classList.add('sent');
+        setNote(`✓ Sent! ${out.autoReplied === false ? "I'll reply soon." : 'A confirmation is on its way to your inbox.'}`, 'okk');
+        setTimeout(() => form.classList.remove('sent'), 4000);
+      } else if (r.status === 422 && out.errors) {
+        Object.keys(out.errors).forEach((k) => form[k] && form[k].classList.add('invalid'));
+        setNote(Object.values(out.errors)[0], 'err');
+      } else if (r.status === 429) {
+        setNote(out.error || 'Too many messages — please try again later.', 'err');
+      } else {
+        throw new Error(out.error || `HTTP ${r.status}`);
+      }
+    } catch (err) {
+      // endpoint unavailable (e.g. local static preview) → open the visitor's email app instead
+      setNote('Could not send from here — opening your email app instead…', 'err');
+      mailtoFallback(d);
+    } finally {
+      form.classList.remove('sending'); submit.disabled = false;
+    }
   });
 }
 
