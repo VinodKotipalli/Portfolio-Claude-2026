@@ -1182,11 +1182,13 @@ function setupScroll() {
 
   if (!REDUCED) {
     // hero text flies past the camera (zoom-through)
-    gsap.fromTo('.hero-wrap', { scale: 1, opacity: 1, yPercent: 0 }, { scale: 1.45, opacity: 0, yPercent: -6, ease: 'power1.in', transformOrigin: '25% 45%', scrollTrigger: { trigger: '.hero', start: 'top top', end: '85% top', scrub: true } });
+    // phones: a gentle zoom that stays inside the screen width
+    const mHero = mobile();
+    gsap.fromTo('.hero-wrap', { scale: 1, opacity: 1, yPercent: 0 }, { scale: mHero ? 1.06 : 1.45, opacity: 0, yPercent: mHero ? -3 : -6, ease: 'power1.in', transformOrigin: mHero ? '50% 30%' : '25% 45%', scrollTrigger: { trigger: '.hero', start: 'top top', end: '85% top', scrub: true } });
     gsap.fromTo('.scroll-cue, .hero-hint', { scale: 1 }, { scale: 0.6, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: '30% top', scrub: true } });
 
     // marquee zooms up as it crosses the screen
-    gsap.fromTo('.marquee', { xPercent: 0, scale: 0.9 }, { xPercent: -6, scale: 1.14, ease: 'none', scrollTrigger: { trigger: '.marquee', start: 'top bottom', end: 'bottom top', scrub: true } });
+    gsap.fromTo('.marquee', { xPercent: 0, scale: 0.9 }, { xPercent: mHero ? 0 : -6, scale: mHero ? 1 : 1.14, ease: 'none', scrollTrigger: { trigger: '.marquee', start: 'top bottom', end: 'bottom top', scrub: true } });
 
     // every section zooms in as it arrives and zooms back out as it leaves
     sections.forEach((s) => {
@@ -1206,7 +1208,7 @@ function setupScroll() {
     gsap.fromTo('.mega', { scale: 2.6, opacity: 0, filter: 'blur(14px)' }, { scale: 1, opacity: 1, filter: 'blur(0px)', ease: 'power2.out', transformOrigin: '0% 60%', scrollTrigger: { trigger: '#contact', start: 'top 85%', end: 'top 20%', scrub: true } });
 
     // achievement & education numbers punch in with a zoom
-    $$('.achieve .big, .edu-stats b').forEach((b) => gsap.fromTo(b, { scale: 1.8, opacity: 0, transformOrigin: '0% 50%' }, { scale: 1, opacity: 1, ease: 'expo.out', duration: 1.2, clearProps: 'transform', scrollTrigger: { trigger: b, start: 'top 88%' } }));
+    $$('.achieve .big, .edu-stats b').forEach((b) => gsap.fromTo(b, { scale: mHero ? 1.25 : 1.8, opacity: 0, transformOrigin: '0% 50%' }, { scale: 1, opacity: 1, ease: 'expo.out', duration: 1.2, clearProps: 'transform', scrollTrigger: { trigger: b, start: 'top 88%' } }));
   }
 
   addEventListener('load', () => ST.refresh());
