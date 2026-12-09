@@ -1,11 +1,14 @@
-# Saivinod Kotipalli — 3D Portfolio
+# Saivinod Kotipalli — Portfolio
 
-Interactive 3D portfolio for an AWS DevOps Engineer, built with **Three.js**, **GSAP ScrollTrigger**, **Lenis** and plain HTML/CSS/JS, plus a serverless **SMTP contact endpoint** on Vercel.
+Cinematic, scroll-driven portfolio for an AWS DevOps Engineer, built with **GSAP ScrollTrigger**, **Lenis** and plain HTML/CSS/JS, plus a serverless **SMTP contact endpoint** on Vercel.
 
 ## Highlights
-- WebGL particle system (~11k particles) that morphs into a different shape per section — sphere, cloud, server-rack lattice, helix, torus knot, rings, galaxy, doorway, wave
-- Orbiting AWS / DevOps service nodes with hover tooltips, pointer parallax and bloom
-- Lenis smooth scrolling, sticky stacking project cards, draggable 3D skill sphere, filterable certifications
+- Camera-viewfinder preloader that develops the photo, with autofocus lock and star trails (once per session; `?intro=1` replays it)
+- Photo hero where the name passes behind the figure (alpha-mask cutout), with hand-drawn callouts that draw themselves on
+- Hero shrinks into a rounded photo card as the page turns from dark green to paper, flanked by the story split
+- Statement that lights up word by word on scroll, with an inline avatar
+- "Selected work." with circle-wipe transitions into full-bleed project sections
+- Lenis smooth scrolling, draggable skill sphere, filterable certifications
 - Résumé behind a 3D double door, with PDF download
 - Light / dark theme with circular reveal; tuned for mobile readability
 - Contact form → SMTP: notification to you + automatic thank-you reply to the visitor
@@ -49,7 +52,8 @@ python -m http.server 8765
 |---|---|
 | `index.html` | Content and section markup |
 | `styles.css` | Theme, layout, responsive rules |
-| `main.js` | Three.js scene, scroll choreography, interactions, contact form |
+| `main.js` | Preloader, hero, scroll choreography, interactions, contact form |
+| `images/` | Hero cutout (full + phone sizes) and the inline face avatar |
 | `api/contact.js` | Serverless SMTP endpoint (Vercel) |
 | `scripts/dev-server.mjs` | Local server that runs the site and the API together |
 | `scripts/test-contact.mjs` | Offline tests for the email endpoint |

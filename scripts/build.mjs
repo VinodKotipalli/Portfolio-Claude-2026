@@ -8,10 +8,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'dist');
 
 const files = ['index.html', 'main.js', 'styles.css', 'Saivinod_Kotipalli_Resume.pdf'];
+const dirs = ['images'];
 
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 for (const f of files) {
   await cp(path.join(root, f), path.join(out, f));
 }
-console.log(`Built ${files.length} files into dist/`);
+for (const d of dirs) {
+  await cp(path.join(root, d), path.join(out, d), { recursive: true });
+}
+console.log(`Built ${files.length} files and ${dirs.length} folder(s) into dist/`);
