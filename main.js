@@ -24,6 +24,54 @@ if (gsap && ST) gsap.registerPlugin(ST);
 document.body.classList.add('loading');
 
 /* =========================================================
+   0. SMOOTH SCROLL (Lenis)
+   Lenis drives the real scroll position, so ScrollTrigger, the progress bar
+   and the 3D scene all keep reading window.scrollY as before.
+   ========================================================= */
+let lenis = null;
+const scrollLock = (on) => { if (lenis) on ? lenis.stop() : lenis.start(); };
+
+function initSmoothScroll() {
+  const Lenis = window.Lenis;
+  // reduced-motion visitors keep the browser's own instant scrolling
+  if (!Lenis || REDUCED) return;
+
+  lenis = new Lenis({
+    duration: 1.15,
+    easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    wheelMultiplier: 1,
+    touchMultiplier: 1.6,
+    smoothWheel: true,
+    syncTouch: false, // native momentum on phones — smoother than emulating it
+  });
+
+  if (gsap && ST) {
+    lenis.on('scroll', ST.update);
+    gsap.ticker.add((t) => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  } else {
+    const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); };
+    requestAnimationFrame(raf);
+  }
+
+  // in-page anchors ride the same easing
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || a.hasAttribute('data-door') || a.target === '_blank') return;
+    const href = a.getAttribute('href');
+    if (!href || href === '#') return;
+    const el = href === '#top' ? null : document.querySelector(href);
+    if (href !== '#top' && !el) return;
+    e.preventDefault();
+    document.body.classList.remove('menu-open');
+    lenis.scrollTo(el || 0, { offset: el ? -10 : 0, duration: 1.3 });
+    history.replaceState(null, '', href);
+  });
+
+  lenis.stop(); // held until the loader finishes
+}
+
+/* =========================================================
    1. LOADER
    ========================================================= */
 const loaderLines = [
@@ -801,6 +849,7 @@ function initDoors() {
     ov.hidden = true;
     document.documentElement.classList.remove('door-open');
     document.body.classList.remove('door-open');
+    scrollLock(false);
     if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
   };
 
@@ -831,6 +880,7 @@ function initDoors() {
     ov.hidden = false; room.scrollTop = 0;
     document.documentElement.classList.add('door-open');
     document.body.classList.add('door-open');
+    scrollLock(true);
     if (tl) { tl.timeScale(1).play(0); } else { ov.style.opacity = 1; }
     setTimeout(() => closeBtn.focus({ preventScroll: true }), tl ? 1600 : 0);
   };
@@ -1018,30 +1068,76 @@ function setupScroll() {
     return;
   }
 
-  // 1) Pinned horizontal projects (desktop) — created first so later triggers account for pin spacing
+  // 1) Sticky stacking project cards (desktop).
+  //    CSS does the sticking; this drives the depth cue — a card scales back,
+  //    darkens and drifts as the next card slides over the top of it.
   const mm = gsap.matchMedia();
   mm.add('(min-width: 1024px) and (min-height: 700px)', () => {
-    const sec = $('#projects'), track = $('.proj-track'), cards = $$('.proj', track);
-    sec.classList.add('pinned');
-    const dist = () => Math.max(0, track.scrollWidth - innerWidth);
-    const tw = gsap.to(track, {
-      x: () => -dist(), ease: 'none',
-      scrollTrigger: {
-        trigger: sec, pin: true, scrub: 0.8, start: 'top top', end: () => '+=' + dist(), invalidateOnRefresh: true, anticipatePin: 1,
-        onUpdate: (self) => {
-          $('.pp-bar span').style.transform = `scaleX(${0.2 + self.progress * 0.8})`;
-          $('#projIdx').textContent = String(Math.min(cards.length, Math.floor(self.progress * cards.length) + 1)).padStart(2, '0');
-          state.spin += self.getVelocity() * 0.00002;
-        },
-      },
+    const sec = $('#projects'), cards = $$('.proj', sec), bar = $('.pp-bar span'), idx = $('#projIdx');
+    sec.classList.add('stacked');
+    const stickTop = (i) => 100 + i * 16; // must match .projects.stacked .proj { top: … }
+
+    // one shade layer per card, used to darken it once it is buried
+    cards.forEach((c) => { if (!$('.proj-shade', c)) c.insertAdjacentHTML('beforeend', '<i class="proj-shade" aria-hidden="true"></i>'); });
+
+    const set = cards.map((c) => ({
+      card: gsap.quickSetter(c, 'css'),
+      shade: gsap.quickSetter($('.proj-shade', c), 'opacity'),
+      viz: gsap.quickSetter($('.proj-viz', c), 'y', 'px'),
+    }));
+
+    // sticky elements lie about their position once stuck, so measure the flow
+    // layout with stickiness switched off
+    let tops = [];
+    const measure = () => {
+      sec.classList.add('measuring');
+      tops = cards.map((c) => c.getBoundingClientRect().top + scrollY);
+      sec.classList.remove('measuring');
+    };
+    measure();
+
+    const apply = () => {
+      cards.forEach((c, i) => {
+        const nxt = tops[i + 1];
+        // t: 0 → card front and centre, 1 → fully buried by the next card
+        let t = 0;
+        if (nxt != null) {
+          const end = nxt - stickTop(i + 1), start = end - innerHeight * 0.8;
+          t = clamp((scrollY - start) / Math.max(1, end - start), 0, 1);
+        }
+        const e = t * t * (3 - 2 * t);
+        set[i].card({ scale: 1 - 0.06 * e, y: -10 * e });
+        set[i].shade(0.62 * e);
+        set[i].viz(16 - 34 * e); // subtle parallax on the card's visual panel
+      });
+      if (bar && idx) {
+        const first = tops[0] - stickTop(0), last = tops[cards.length - 1] - stickTop(cards.length - 1);
+        const p = clamp((scrollY - first) / Math.max(1, last - first), 0, 1);
+        bar.style.transform = `scaleX(${0.12 + p * 0.88})`;
+        idx.textContent = String(Math.round(p * (cards.length - 1)) + 1).padStart(2, '0');
+      }
+    };
+
+    const trig = ST.create({
+      trigger: sec, start: 'top bottom', end: 'bottom top',
+      onRefresh: () => { measure(); apply(); },
+      onUpdate: (self) => { apply(); state.spin += self.getVelocity() * 0.00002; },
     });
-    cards.forEach((c) => {
-      gsap.fromTo(c.querySelectorAll('.proj-info > *, .proj-viz > *'), { opacity: 0, y: 30 }, {
-        opacity: 1, y: 0, stagger: 0.05, duration: 0.8, ease: 'power3.out',
-        scrollTrigger: { trigger: c, containerAnimation: tw, start: 'left 85%', toggleActions: 'play none none reverse' },
+
+    // content lifts in as each card arrives (measured off the non-sticky section)
+    cards.forEach((c, i) => {
+      gsap.fromTo(c.querySelectorAll('.proj-info > *, .proj-viz > *'), { opacity: 0, y: 34 }, {
+        opacity: 1, y: 0, stagger: 0.045, duration: 0.85, ease: 'power3.out', clearProps: 'transform',
+        scrollTrigger: { trigger: sec, start: () => `top+=${Math.max(0, (tops[i] || 0) - (tops[0] || 0)) - innerHeight * 0.65} top`, once: true, invalidateOnRefresh: true },
       });
     });
-    return () => sec.classList.remove('pinned');
+
+    measure(); apply();
+    return () => {
+      sec.classList.remove('stacked'); trig.kill();
+      gsap.set(cards, { clearProps: 'transform' });
+      cards.forEach((c) => { $('.proj-shade', c).style.opacity = 0; $('.proj-viz', c).style.transform = ''; });
+    };
   });
 
   // 2) Section → 3D scene
@@ -1059,6 +1155,43 @@ function setupScroll() {
     onEnter: (els) => gsap.fromTo(els, { opacity: 0, y: mobile() ? 24 : 50, scale: mobile() ? 0.97 : 0.9, filter: mobile() ? 'none' : 'blur(8px)' }, { opacity: 1, y: 0, scale: 1, filter: mobile() ? 'none' : 'blur(0px)', duration: mobile() ? 0.7 : 1.1, ease: 'power3.out', stagger: 0.08, overwrite: true, clearProps: 'transform,filter' }),
   });
   gsap.set('[data-reveal]', { opacity: 0 });
+
+  // 4b) Scroll-triggered text reveals: lead paragraphs are split into words that
+  //     rise out of a mask and sharpen from grey to full colour as they enter.
+  if (!REDUCED) {
+    $$('[data-lines]').forEach((p) => {
+      const words = [];
+      const walk = (node) => [...node.childNodes].forEach((ch) => {
+        if (ch.nodeType === 3) {
+          const frag = document.createDocumentFragment();
+          ch.textContent.split(/(\s+)/).forEach((w) => {
+            if (!w) return;
+            if (/^\s+$/.test(w)) { frag.appendChild(document.createTextNode(' ')); return; }
+            const o = document.createElement('span'); o.className = 'word';
+            const i = document.createElement('span'); i.textContent = w; o.appendChild(i); frag.appendChild(o); words.push(i);
+          });
+          ch.replaceWith(frag);
+        } else if (ch.nodeType === 1) walk(ch);
+      });
+      walk(p);
+      gsap.fromTo(words, { yPercent: 105, opacity: 0.15 }, {
+        yPercent: 0, opacity: 1, ease: 'none', stagger: 0.12,
+        scrollTrigger: { trigger: p, start: 'top 90%', end: 'bottom 62%', scrub: 0.6 },
+      });
+    });
+  }
+
+  // 4c) Subtle parallax: [data-parallax="k"] drifts k × its distance from viewport centre
+  if (!REDUCED && !mobile()) {
+    $$('[data-parallax]').forEach((el) => {
+      const k = parseFloat(el.dataset.parallax) || 0.1;
+      // uses the independent CSS `translate` property so it composes with reveal/tilt/marquee transforms
+      gsap.fromTo(el, { '--py': () => (-k * innerHeight * 0.5) + 'px' }, {
+        '--py': () => (k * innerHeight * 0.5) + 'px', ease: 'none',
+        scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true },
+      });
+    });
+  }
 
   // 5) Counters (outside hero; hero counters run after intro)
   $$('[data-count]').forEach((el) => {
@@ -1125,6 +1258,7 @@ function gradChars() {
     gsap.set('.hero-name .char', { yPercent: 115 });
   }
 
+  initSmoothScroll();
   initRollText(); initCodeLines(); initTheme(); initDoors();
   initNav(); initCursor(); initMagnetic(); initTilt(); initRoles(); initTagSphere(); initSkillLinks(); initHeroHover(); initPipeline(); initCerts(); initContact();
 
@@ -1156,6 +1290,7 @@ function gradChars() {
   $('#loader')?.classList.add('done');
   document.body.classList.remove('loading');
   setTimeout(() => $('#loader')?.remove(), 900);
+  scrollLock(false);
 
   setupRenderer();
   setupScroll();

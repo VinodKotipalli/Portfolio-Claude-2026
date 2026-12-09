@@ -1,11 +1,11 @@
 # Saivinod Kotipalli — 3D Portfolio
 
-Interactive 3D portfolio for an AWS DevOps Engineer, built with **Three.js**, **GSAP ScrollTrigger** and plain HTML/CSS/JS, plus a serverless **SMTP contact endpoint** on Vercel.
+Interactive 3D portfolio for an AWS DevOps Engineer, built with **Three.js**, **GSAP ScrollTrigger**, **Lenis** and plain HTML/CSS/JS, plus a serverless **SMTP contact endpoint** on Vercel.
 
 ## Highlights
 - WebGL particle system (~11k particles) that morphs into a different shape per section — sphere, cloud, server-rack lattice, helix, torus knot, rings, galaxy, doorway, wave
 - Orbiting AWS / DevOps service nodes with hover tooltips, pointer parallax and bloom
-- Pinned horizontal project showcase, draggable 3D skill sphere, filterable certifications
+- Lenis smooth scrolling, sticky stacking project cards, draggable 3D skill sphere, filterable certifications
 - Résumé behind a 3D double door, with PDF download
 - Light / dark theme with circular reveal; tuned for mobile readability
 - Contact form → SMTP: notification to you + automatic thank-you reply to the visitor

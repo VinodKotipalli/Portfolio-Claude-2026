@@ -31,6 +31,7 @@
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
 <script type="module" src="main.js"></script>
 </head>
 <body>
@@ -116,7 +117,7 @@
 
 <!-- ============ MARQUEE ============ -->
 <div class="marquee" aria-hidden="true">
-  <div class="marquee-track">
+  <div class="marquee-track" data-parallax=".06">
     <span>AWS</span><i>✦</i><span>Terraform</span><i>✦</i><span>Kubernetes</span><i>✦</i><span>Amazon EKS</span><i>✦</i><span>Docker</span><i>✦</i><span>Prometheus</span><i>✦</i><span>Grafana</span><i>✦</i><span>Jenkins</span><i>✦</i><span>GitHub Actions</span><i>✦</i><span>Helm</span><i>✦</i><span>Argo CD</span><i>✦</i><span>CloudWatch</span><i>✦</i>
     <span>AWS</span><i>✦</i><span>Terraform</span><i>✦</i><span>Kubernetes</span><i>✦</i><span>Amazon EKS</span><i>✦</i><span>Docker</span><i>✦</i><span>Prometheus</span><i>✦</i><span>Grafana</span><i>✦</i><span>Jenkins</span><i>✦</i><span>GitHub Actions</span><i>✦</i><span>Helm</span><i>✦</i><span>Argo CD</span><i>✦</i><span>CloudWatch</span><i>✦</i>
   </div>
@@ -136,7 +137,7 @@
           <a href="#contact" class="link-arrow">Get in touch <i>→</i></a>
         </div>
       </div>
-      <div class="core-grid">
+      <div class="core-grid" data-parallax=".08">
         <div class="core glass" data-reveal data-tilt><span class="mono">CLOUD</span><b>AWS</b><small>2+ years</small></div>
         <div class="core glass" data-reveal data-tilt><span class="mono">IAC</span><b>Terraform</b><small>CloudFormation</small></div>
         <div class="core glass" data-reveal data-tilt><span class="mono">OPS</span><b>Kubernetes</b><small>Docker · Helm</small></div>
@@ -157,13 +158,13 @@
 </section>
 
 <!-- ============ SKILLS ============ -->
-<section class="section" id="skills" data-name="Skills" data-shape="lattice" data-x="-3.2" data-y="0" data-s="0.9">
+<section class="section section--vivid vivid-cyan" id="skills" data-name="Skills" data-shape="lattice" data-x="-3.2" data-y="0" data-s="0.9">
   <div class="wrap">
     <div class="eyebrow" data-reveal><span>02</span>Skills &amp; competencies</div>
     <h2 class="h2" data-split>A toolkit for <em>enterprise-grade</em> DevOps.</h2>
-    <p class="lead" data-reveal>Automated CI/CD pipelines, container orchestration and comprehensive AWS infrastructure tooling. Drag the sphere to spin it.</p>
+    <p class="lead" data-lines>Automated CI/CD pipelines, container orchestration and comprehensive AWS infrastructure tooling. Drag the sphere to spin it.</p>
     <div class="skills-layout">
-      <div class="tagsphere-wrap" data-reveal>
+      <div class="tagsphere-wrap" data-reveal data-parallax=".12">
         <div class="tagsphere" id="tagsphere" data-cursor="Drag"></div>
         <div class="tagsphere-glow"></div>
       </div>
@@ -246,7 +247,7 @@
 </section>
 
 <!-- ============ PROJECTS ============ -->
-<section class="section projects" id="projects" data-name="Projects" data-shape="knot" data-x="0" data-y="0.2" data-s="1.05">
+<section class="section projects section--vivid vivid-violet" id="projects" data-name="Projects" data-shape="knot" data-x="0" data-y="0.2" data-s="1.05">
   <div class="proj-head wrap">
     <div>
       <div class="eyebrow" data-reveal><span>04</span>Technical projects</div>
@@ -255,9 +256,9 @@
     <div class="proj-progress mono"><span id="projIdx">01</span> / 06<div class="pp-bar"><span></span></div></div>
   </div>
   <div class="proj-viewport">
-    <div class="proj-track">
+    <div class="proj-track proj-stack">
 
-      <article class="proj glass">
+      <article class="proj glass" style="--i:0">
         <div class="proj-info">
           <div class="proj-top mono"><span class="proj-no">01</span><span>Kubernetes · GitOps · end-to-end</span><span class="badge-ok">● Featured</span></div>
           <h3>End-to-End AWS EKS E-Commerce Microservices DevOps Platform</h3>
@@ -284,7 +285,7 @@
         </div>
       </article>
 
-      <article class="proj glass">
+      <article class="proj glass" style="--i:1">
         <div class="proj-info">
           <div class="proj-top mono"><span class="proj-no">02</span><span>Cloud infrastructure &amp; IaC</span><span class="badge-ok">● Production ready</span></div>
           <h3>AWS Multi-Tier Infrastructure with Terraform</h3>
@@ -321,7 +322,7 @@
         </div>
       </article>
 
-      <article class="proj glass">
+      <article class="proj glass" style="--i:2">
         <div class="proj-info">
           <div class="proj-top mono"><span class="proj-no">03</span><span>Containerization &amp; orchestration</span><span class="badge-ok">● Production ready</span></div>
           <h3>Amazon EKS Kubernetes Deployment Platform</h3>
@@ -345,7 +346,7 @@ web    deploy/web   41%/70%  4
         </div>
       </article>
 
-      <article class="proj glass">
+      <article class="proj glass" style="--i:3">
         <div class="proj-info">
           <div class="proj-top mono"><span class="proj-no">04</span><span>CI/CD &amp; DevOps automation</span><span class="badge-ok">● Production ready</span></div>
           <h3>GitHub Actions CI/CD Automation</h3>
@@ -370,7 +371,7 @@ web    deploy/web   41%/70%  4
         </div>
       </article>
 
-      <article class="proj glass">
+      <article class="proj glass" style="--i:4">
         <div class="proj-info">
           <div class="proj-top mono"><span class="proj-no">05</span><span>Infrastructure as Code</span><span class="badge-ok">● Production ready</span></div>
           <h3>Terraform Remote State &amp; Multi-Environment Automation</h3>
@@ -398,7 +399,7 @@ web    deploy/web   41%/70%  4
         </div>
       </article>
 
-      <article class="proj glass">
+      <article class="proj glass" style="--i:5">
         <div class="proj-info">
           <div class="proj-top mono"><span class="proj-no">06</span><span>Monitoring &amp; observability</span><span class="badge-ok">● Production ready</span></div>
           <h3>AWS Observability with Prometheus &amp; Grafana</h3>
@@ -433,7 +434,7 @@ avg by(instance)(rate(node_cpu_seconds_total
 </section>
 
 <!-- ============ CERTIFICATIONS ============ -->
-<section class="section" id="certifications" data-name="Certifications" data-shape="rings" data-x="0" data-y="0" data-s="1.1">
+<section class="section section--vivid vivid-amber" id="certifications" data-name="Certifications" data-shape="rings" data-x="0" data-y="0" data-s="1.1">
   <div class="wrap">
     <div class="eyebrow" data-reveal><span>05</span>Credentials</div>
     <h2 class="h2" data-split><em>9</em> certifications across clouds &amp; AI.</h2>
@@ -539,7 +540,7 @@ avg by(instance)(rate(node_cpu_seconds_total
     <div>
       <div class="eyebrow" data-reveal><span>07</span>Résumé</div>
       <h2 class="h2" data-split>Step through the <em>door</em>.</h2>
-      <p class="lead" data-reveal>Everything in one place — experience at TCS, the EKS e-commerce platform, skills, certifications and education. Open the door to read it here, or take the PDF with you.</p>
+      <p class="lead" data-lines>Everything in one place — experience at TCS, the EKS e-commerce platform, skills, certifications and education. Open the door to read it here, or take the PDF with you.</p>
       <div class="door-actions" data-reveal>
         <button class="btn btn-glow" type="button" data-door data-magnetic><span>Open résumé</span><i>→</i></button>
         <a class="btn btn-ghost" href="Saivinod_Kotipalli_Resume.pdf" download data-magnetic><span>Download PDF</span><i>↓</i></a>
@@ -563,13 +564,13 @@ avg by(instance)(rate(node_cpu_seconds_total
 </section>
 
 <!-- ============ CONTACT ============ -->
-<section class="section contact" id="contact" data-name="Contact" data-shape="wave" data-x="0" data-y="-1.2" data-s="1.15">
+<section class="section contact section--vivid vivid-magenta" id="contact" data-name="Contact" data-shape="wave" data-x="0" data-y="-1.2" data-s="1.15">
   <div class="wrap">
     <div class="eyebrow" data-reveal><span>08</span>Reach me directly</div>
     <div class="contact-grid">
       <div>
         <h2 class="mega" data-split>Let's build <em>together</em>.</h2>
-        <p class="lead" data-reveal>Open to AWS Cloud / DevOps opportunities, cloud infrastructure projects and collaborations.</p>
+        <p class="lead" data-lines>Open to AWS Cloud / DevOps opportunities, cloud infrastructure projects and collaborations.</p>
         <button class="email-copy glass" data-reveal data-cursor="Copy" type="button">
           <span class="mono dim">EMAIL</span>
           <b>saivinodkotipalli2003@gmail.com</b>
@@ -612,7 +613,7 @@ avg by(instance)(rate(node_cpu_seconds_total
 <div class="door-overlay" id="doorOverlay" role="dialog" aria-modal="true" aria-labelledby="resumeTitle" hidden>
   <div class="dv-light" aria-hidden="true"></div>
   <div class="dv-rays" aria-hidden="true"></div>
-  <div class="dv-room">
+  <div class="dv-room" data-lenis-prevent>
     <article class="resume-doc">
       <header class="rd-head">
         <div class="rd-top">

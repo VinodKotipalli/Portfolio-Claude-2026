@@ -29,6 +29,14 @@
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+
+/* ---------- Lenis smooth scroll ----------
+   Lenis drives real scroll position, so native smooth scrolling has to stand down
+   while it is active. Panels that scroll internally opt out with [data-lenis-prevent]. */
+html.lenis, html.lenis body { height: auto; }
+html.lenis-smooth { scroll-behavior: auto !important; }
+.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+html.lenis-stopped { overflow: hidden; }
 body {
   background: var(--bg);
   color: var(--text);
@@ -230,15 +238,15 @@ main, .footer { position: relative; z-index: 2; }
 .eyebrow { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; font: 500 12px var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
 .eyebrow span { color: var(--cyan); padding: 4px 8px; border: 1px solid rgba(34, 211, 238, .3); border-radius: 6px; font-size: 11px; }
 .eyebrow-sub { margin-top: 90px; }
-.h2, .statement, .mega { font-family: var(--f-display); font-weight: 600; letter-spacing: -.035em; line-height: 1.02; }
-.h2 { font-size: clamp(40px, 6vw, 84px); margin-bottom: 22px; max-width: 14ch; }
+.h2, .statement, .mega { font-family: var(--f-display); font-weight: 700; letter-spacing: -.05em; line-height: .94; }
+.h2 { font-size: clamp(42px, 7.6vw, 118px); margin-bottom: 30px; max-width: 15ch; }
 .h2 em, .statement em, .mega em { font-family: var(--f-serif); font-weight: 400; font-style: italic; letter-spacing: -.01em; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .06em; }
 /* once split into animated words, the gradient must live on each word */
 .js .h2 em, .js .statement em, .js .mega em { background: none; color: inherit; }
 .js .h2 em .word > span, .js .statement em .word > span, .js .mega em .word > span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .06em; }
-.statement { font-size: clamp(32px, 4.6vw, 64px); max-width: 20ch; margin-bottom: 60px; }
-.mega { font-size: clamp(52px, 8.5vw, 128px); margin-bottom: 26px; }
-.lead { font-size: clamp(16px, 1.4vw, 19px); color: var(--muted); max-width: 56ch; margin-bottom: 50px; }
+.statement { font-size: clamp(34px, 6vw, 92px); max-width: 18ch; margin-bottom: 70px; }
+.mega { font-size: clamp(54px, 10.5vw, 170px); margin-bottom: 30px; }
+.lead { font-size: clamp(17px, 1.6vw, 21px); color: var(--muted); max-width: 54ch; margin-bottom: 50px; }
 .word { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
 .word > span { display: inline-block; will-change: transform; }
 
@@ -246,7 +254,7 @@ main, .footer { position: relative; z-index: 2; }
 .hero { min-height: 100svh; display: flex; align-items: center; padding: 130px 0 110px; }
 .hero-wrap { z-index: 2; }
 .hero-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 30px; }
-.hero-name { font-family: var(--f-display); font-weight: 700; font-size: clamp(64px, 11.5vw, 178px); line-height: .9; letter-spacing: -.055em; margin-bottom: 30px; }
+.hero-name { font-family: var(--f-display); font-weight: 700; font-size: clamp(66px, 13vw, 212px); line-height: .86; letter-spacing: -.06em; margin-bottom: 30px; }
 .hero-name .line { display: block; overflow: hidden; padding-bottom: .06em; }
 .hero-name .line .split { display: inline-block; }
 .hero-name .serif { font-weight: 400; letter-spacing: -.02em; padding-right: .08em; }
@@ -352,9 +360,9 @@ main, .footer { position: relative; z-index: 2; }
 .proj-progress #projIdx { color: var(--cyan); }
 .pp-bar { height: 2px; background: var(--line); margin-top: 10px; border-radius: 2px; overflow: hidden; }
 .pp-bar span { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(.2); background: var(--grad); }
-.proj-viewport { overflow: hidden; }
-.proj-track { display: flex; gap: 28px; padding: 10px max(24px, calc((100vw - var(--wrap)) / 2)) 30px; width: max-content; will-change: transform; }
-.proj { width: min(1120px, 86vw); display: grid; grid-template-columns: 1fr 1.05fr; gap: 34px; padding: 36px; flex: none; }
+.proj-viewport { overflow: visible; }
+.proj-track { display: flex; flex-direction: column; gap: 28px; width: min(var(--wrap), 100% - 48px); margin-inline: auto; }
+.proj { width: 100%; display: grid; grid-template-columns: 1fr 1.05fr; gap: 34px; padding: 36px; }
 .proj-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 22px; }
 .proj-no { font-size: 13px; color: #04050a; background: var(--grad); padding: 3px 8px; border-radius: 6px; font-weight: 600; }
 .badge-ok { color: var(--green); }
@@ -489,14 +497,64 @@ main, .footer { position: relative; z-index: 2; }
 .foot-wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--muted); }
 .footer a:hover { color: var(--cyan); }
 
-/* ---------- Pinned horizontal projects (desktop) ---------- */
+/* ---------- Sticky stacking project cards (desktop) ----------
+   Each card sticks a few pixels lower than the one before it, so the deck
+   builds up at the top of the viewport while the next card slides over it. */
 @media (min-width: 1024px) and (min-height: 700px) {
-  .projects.pinned { height: 100vh; padding: 0; display: flex; flex-direction: column; justify-content: center; }
-  .projects.pinned .proj-head { margin-bottom: 18px; }
-  .projects.pinned .h2 { font-size: clamp(40px, 5vw, 72px); }
-  .projects.pinned .proj { max-height: calc(100vh - 250px); }
-  .projects.pinned .proj-viz { overflow: hidden; }
+  .projects.stacked .proj-track { gap: clamp(56px, 9vh, 110px); padding-bottom: clamp(90px, 16vh, 200px); }
+  .projects.stacked .proj {
+    position: sticky;
+    top: calc(100px + var(--i, 0) * 16px);
+    max-height: calc(100svh - 190px);
+    overflow: hidden;
+    transform-origin: 50% 0%;
+    will-change: transform, filter;
+    /* opaque enough that a stacked card hides the one beneath it */
+    background: linear-gradient(180deg, rgba(16, 21, 40, .97), rgba(9, 12, 26, .97));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 -10px 40px -10px rgba(0, 0, 0, .7), 0 40px 90px -50px rgba(0, 0, 0, .9);
+  }
+  [data-theme="light"] .projects.stacked .proj { background: linear-gradient(180deg, rgba(255, 255, 255, .97), rgba(243, 245, 251, .97)); }
+  .projects.stacked .proj-viz { overflow: hidden; }
+  /* JS flips this on for an instant to read each card's natural flow position */
+  .projects.stacked.measuring .proj { position: relative; top: auto; transform: none !important; }
 }
+.proj-shade { position: absolute; inset: 0; border-radius: inherit; background: #04050a; opacity: 0; pointer-events: none; z-index: 5; }
+[data-theme="light"] .proj-shade { background: #dfe5f4; }
+
+/* ---------- Vibrant full-bleed sections ----------
+   A section-wide colour wash that runs edge to edge regardless of the
+   centred .wrap, faded at both ends so bands melt into the page. */
+.section--vivid { isolation: isolate; --vA: 34, 211, 238; --vB: 129, 140, 248; }
+.vivid-cyan { --vA: 34, 211, 238; --vB: 59, 130, 246; }
+.vivid-violet { --vA: 167, 139, 250; --vB: 99, 102, 241; }
+.vivid-amber { --vA: 255, 159, 28; --vB: 251, 113, 133; }
+.vivid-magenta { --vA: 244, 114, 182; --vB: 129, 140, 248; }
+.section--vivid::before {
+  content: ""; position: absolute; inset: 0; left: 50%; width: 100vw; transform: translateX(-50%);
+  z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(70vmax 48vmax at 10% 0%, rgba(var(--vA), .26), transparent 62%),
+    radial-gradient(62vmax 46vmax at 92% 100%, rgba(var(--vB), .24), transparent 60%),
+    linear-gradient(180deg, rgba(var(--vA), .07), rgba(var(--vB), .10));
+  border-block: 1px solid rgba(var(--vA), .22);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+}
+.section--vivid > .wrap, .section--vivid > .proj-head, .section--vivid > .proj-viewport { position: relative; z-index: 1; }
+[data-theme="light"] .section--vivid::before {
+  background:
+    radial-gradient(70vmax 48vmax at 10% 0%, rgba(var(--vA), .20), transparent 62%),
+    radial-gradient(62vmax 46vmax at 92% 100%, rgba(var(--vB), .18), transparent 60%),
+    linear-gradient(180deg, rgba(var(--vA), .06), rgba(var(--vB), .08));
+}
+/* vivid bands get a little more air so the colour has room to read */
+.section--vivid { padding: 170px 0; }
+
+[data-parallax] { translate: 0 var(--py, 0px); will-change: translate; }
+
+/* ---------- Scroll-triggered line reveals ---------- */
+[data-lines] { max-width: 54ch; }
+[data-lines] .word { padding-bottom: .14em; margin-bottom: -.14em; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
@@ -507,9 +565,6 @@ main, .footer { position: relative; z-index: 2; }
   .certs { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 1023px), (max-height: 699px) {
-  .proj-viewport { overflow: visible; }
-  .proj-track { flex-direction: column; width: auto; padding: 0; margin-inline: auto; width: min(var(--wrap), 100% - 48px); }
-  .proj { width: 100%; }
   .proj-progress { display: none; }
 }
 @media (max-width: 900px) {
@@ -521,7 +576,7 @@ main, .footer { position: relative; z-index: 2; }
   .achieve-grid { grid-template-columns: 1fr; }
   .hero-hint { display: none; }
   .hud-right { display: none; }
-  .section { padding: 100px 0; }
+  .section, .section--vivid { padding: 100px 0; }
 }
 @media (max-width: 640px) {
   .wrap, .proj-track { width: calc(100% - 32px); }
