@@ -5,6 +5,7 @@
   "type": "module",
   "description": "3D portfolio with a serverless SMTP contact endpoint (Vercel)",
   "scripts": {
+    "build": "node scripts/build.mjs",
     "dev": "node scripts/dev-server.mjs",
     "test:email": "node scripts/test-contact.mjs"
   },
