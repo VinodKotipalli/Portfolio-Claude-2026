@@ -197,6 +197,26 @@ function fitHeroName() {
   document.documentElement.style.setProperty('--name-size', `${(target / widest * 100).toFixed(1)}px`);
   // publish the rendered width so the labels can size themselves to what is left
   document.documentElement.style.setProperty('--name-w', `${Math.round(target)}px`);
+  fitHeroPhoto();
+}
+
+// The figure fills the space under the name, so the name is never covered.
+// The ratio is read from the image itself, so any cutout (standing or
+// seated) drops in without touching the CSS.
+function fitHeroPhoto() {
+  const name = $('.hero-name--back .hn-inner'), img = $('.hero-photo'), pin = $('.hero-pin');
+  if (!name || !img || !pin) return;
+  const ratio = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 509 / 1508;
+  const vh = pin.clientHeight || innerHeight;
+  const top = name.getBoundingClientRect().bottom - pin.getBoundingClientRect().top;
+  const gap = vh * (mobile() ? 0.015 : 0.02);
+  let h = Math.max(vh * 0.38, vh - top - gap);
+  // a seated or wide photo must not overflow the viewport width either
+  h = Math.min(h, (innerWidth * (mobile() ? 0.94 : 0.62)) / ratio);
+  const root = document.documentElement.style;
+  root.setProperty('--name-bottom', `${Math.round(top)}px`); // callouts anchor below this
+  root.setProperty('--photo-h', `${Math.round(h)}px`);
+  root.setProperty('--photo-w', `${Math.round(h * ratio)}px`);
 }
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -418,7 +438,12 @@ function setupScroll() {
       // the frame crops to a portrait card
       .to('.hero-card', { '--ct': '14%', '--cb': '14%', '--cx': '32%', '--cr': '28px', duration: 0.42, ease: 'power2.inOut' }, 0.14)
       // and the figure scales down to sit inside it
-      .to('.hero-photo', { y: () => -innerHeight * 0.14, scale: 0.66, transformOrigin: 'bottom center', duration: 0.42, ease: 'power2.inOut' }, 0.14)
+      // scale is worked out from the photo's real height so the figure fills ~72% of the card
+      .to('.hero-photo', {
+        y: () => -innerHeight * 0.15,
+        scale: () => Math.min(1, (innerHeight * 0.72 * 0.72) / ($('.hero-photo').offsetHeight || innerHeight)),
+        transformOrigin: 'bottom center', duration: 0.42, ease: 'power2.inOut',
+      }, 0.14)
       // the story text slides in to flank the card
       .fromTo('.story-left', { opacity: 0, x: -70 }, { opacity: 1, x: 0, duration: 0.2, ease: 'power3.out' }, 0.56)
       .fromTo('.story-right', { opacity: 0, x: 70 }, { opacity: 1, x: 0, duration: 0.2, ease: 'power3.out' }, 0.62);
@@ -889,6 +914,8 @@ function initContact() {
   initRollText(); initTagSphere(); initSkillLinks(); initCerts(); initContact();
 
   fitHeroName();
+  const heroImg = $('.hero-photo');
+  if (heroImg && !heroImg.complete) heroImg.addEventListener('load', () => { fitHeroName(); if (inkDrawn) buildInk(); ST && ST.refresh(); }, { once: true });
   if (document.fonts) document.fonts.ready.then(() => { fitHeroName(); if (inkDrawn) buildInk(); ST && ST.refresh(); });
 
   const heroTrails = starTrails($('.hero-trails'), { cx: 0.78, cy: 0.1, count: 80 });

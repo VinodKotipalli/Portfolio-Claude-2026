@@ -988,8 +988,8 @@ html[data-theme="light"] body { background: var(--bg); }
   [data-theme="light"] .glass { background: rgba(255, 255, 255, .9); }
   .focus li { background: rgba(10, 14, 28, .9); }
   [data-theme="light"] .focus li { background: rgba(255, 255, 255, .92); }
-  .hero-name, .h2, .statement, .mega { text-shadow: 0 2px 30px rgba(4, 5, 10, .55); }
-  [data-theme="light"] .hero-name, [data-theme="light"] .h2, [data-theme="light"] .statement, [data-theme="light"] .mega { text-shadow: 0 2px 24px rgba(243, 245, 251, .8); }
+  .h2, .statement, .mega { text-shadow: 0 2px 30px rgba(4, 5, 10, .55); }
+  [data-theme="light"] .h2, [data-theme="light"] .statement, [data-theme="light"] .mega { text-shadow: 0 2px 24px rgba(243, 245, 251, .8); }
   .hero-desc, .lead, .about-text, .proj-info > p:not(.proj-sub) { font-size: 16px; line-height: 1.65; }
   .hero-role { font-size: 19px; }
   .stat > span, .eyebrow, .pill { font-size: 11.5px; letter-spacing: .08em; }
@@ -1117,7 +1117,7 @@ body:not(.loading) .skip-intro { display: none; }
 }
 .hero-trails { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-/* the name, rendered twice so the figure can cut through it */
+/* the name sits clear above the figure, fully readable on arrival */
 .hero-name { position: absolute; inset: 0; margin: 0; pointer-events: none; }
 .hn-inner {
   position: absolute; left: 0; right: 0; top: var(--name-top, 6svh);
@@ -1126,25 +1126,7 @@ body:not(.loading) .skip-intro { display: none; }
   line-height: .86; letter-spacing: -.04em; color: var(--cream);
   will-change: transform;
 }
-.hero-name--back { z-index: 1; }
-.hero-name--back .hn-inner { opacity: .42; }
-.hero-name--front { z-index: 3; display: none; }
-/* punch the silhouette out of the front copy so letters pass behind the figure */
-@supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
-  .hero-name--front {
-    display: block;
-    -webkit-mask-image: linear-gradient(#000 0 0), url("images/me-cutout.png");
-    mask-image: linear-gradient(#000 0 0), url("images/me-cutout.png");
-    -webkit-mask-size: 100% 100%, var(--photo-w) var(--photo-h);
-    mask-size: 100% 100%, var(--photo-w) var(--photo-h);
-    -webkit-mask-position: 0 0, calc(50% + var(--ph-x, 0px)) calc(100% + var(--ph-y, 0px));
-    mask-position: 0 0, calc(50% + var(--ph-x, 0px)) calc(100% + var(--ph-y, 0px));
-    -webkit-mask-repeat: no-repeat, no-repeat;
-    mask-repeat: no-repeat, no-repeat;
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-  }
-}
+.hero-name--back { z-index: 3; }
 
 .hero-photo-wrap {
   position: absolute; bottom: 0; left: 50%; z-index: 2; display: block; pointer-events: none;
@@ -1171,11 +1153,12 @@ body:not(.loading) .skip-intro { display: none; }
 }
 .note p { font-family: var(--f-hand); font-size: clamp(18px, 1.6vw, 23px); line-height: 1.2; color: var(--cream); }
 .note[data-side="left"] { text-align: right; }
-.note-head  { left: 2vw;  top: 13svh; }
-.note-eyes  { right: 2vw; top: 9svh; }
-/* the lower pair sit beside the torso, clear of the name, so they can be wider */
-.note-btns  { left: 5vw;  top: 50svh; width: min(15rem, 20vw); }
-.note-heart { right: 5vw; top: 45svh; width: min(15rem, 20vw); }
+/* every note sits below the name (JS publishes --name-bottom), so no arrow crosses it */
+.note { width: min(15rem, 21vw); }
+.note-head  { left: 6vw;  top: calc(var(--name-bottom, 40svh) + 2svh); }
+.note-eyes  { right: 6vw; top: calc(var(--name-bottom, 40svh) + 2svh); }
+.note-btns  { left: 4vw;  top: calc(var(--name-bottom, 40svh) + 21svh); }
+.note-heart { right: 4vw; top: calc(var(--name-bottom, 40svh) + 18svh); }
 
 /* hero foreground UI */
 .hero-ui { position: absolute; inset: 0; z-index: 5; color: var(--cream); }
@@ -1328,8 +1311,8 @@ body:not(.loading) .skip-intro { display: none; }
   .hn-inner { top: var(--name-top-m, 10svh); }
   /* only two callouts survive the narrow viewport */
   .note-head, .note-btns { display: none; }
-  .note-eyes { right: 3vw; top: 8svh; width: 44vw; }
-  .note-heart { right: 3vw; top: 42svh; width: 44vw; }
+  .note-eyes { right: 3vw; top: calc(var(--name-bottom, 30svh) + 1svh); width: 30vw; }
+  .note-heart { right: 3vw; top: calc(var(--name-bottom, 30svh) + 20svh); width: 30vw; }
   .hero-intro { left: 5vw; right: 5vw; bottom: 11svh; max-width: none; }
   .hero-socials { display: none; }
   .hero-stage .scroll-cue { display: none; }
@@ -1352,12 +1335,6 @@ body:not(.loading) .skip-intro { display: none; }
   .wipe-stage { height: auto; }
   .wipe-pin { position: static; height: auto; overflow: visible; }
   .wipe-pin > section { position: relative; inset: auto; min-height: 100svh; clip-path: none !important; padding: 14svh 0; }
-}
-
-/* phones: the back copy alone carries the behind-the-head effect, and skipping
-   the masked copy avoids downloading the full-size cutout a second time */
-@media (max-width: 699px) {
-  .hero-name--front { display: none !important; }
 }
 
 /* nav sits on the dark hero until the paper page scrolls up */
@@ -1385,11 +1362,7 @@ body:not(.loading) .skip-intro { display: none; }
 
 /* ---------- Phone hero corrections ---------- */
 @media (max-width: 900px) {
-  /* no masked front copy here, so the back copy carries the name at full strength
-     and the figure is raised to overlap it for the behind-the-head effect */
-  :root { --photo-h: 80svh; }
-  .hn-inner { top: var(--name-top-m, 17svh); }
-  .hero-name--back .hn-inner { opacity: .9; }
+  .hn-inner { top: var(--name-top-m, 12svh); }
   /* handwriting has to survive sitting over the photograph */
   .note p { text-shadow: 0 2px 14px rgba(4, 12, 9, .9), 0 0 4px rgba(4, 12, 9, .7); }
   .note figcaption { text-shadow: 0 2px 10px rgba(4, 12, 9, .9); }
@@ -1403,6 +1376,6 @@ body:not(.loading) .skip-intro { display: none; }
 }
 @media (max-width: 560px) {
   .nav-cta { display: none; }
-  /* at this width the label would cover the subject entirely */
-  .note-heart { display: none; }
+  /* at this width any label would sit on the subject or the name */
+  .hero-notes, .hero-ink { display: none; }
 }
