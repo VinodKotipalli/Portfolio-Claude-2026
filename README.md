@@ -4,7 +4,7 @@ Interactive 3D portfolio for an AWS DevOps Engineer, built with **Three.js**, **
 
 ## Highlights
 - WebGL particle system (~11k particles) that morphs into a different shape per section — sphere, cloud, server-rack lattice, helix, torus knot, rings, galaxy, doorway, wave
-- Orbiting AWS / DevOps service nodes with hover tooltips, click-to-zoom camera, bloom and radial zoom blur
+- Orbiting AWS / DevOps service nodes with hover tooltips, pointer parallax and bloom
 - Pinned horizontal project showcase, draggable 3D skill sphere, filterable certifications
 - Résumé behind a 3D double door, with PDF download
 - Light / dark theme with circular reveal; tuned for mobile readability
